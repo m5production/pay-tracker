@@ -1,24 +1,24 @@
-# Deployment — архитектурные правила
+# Deployment — Architectural Rules
 
-## Целевая модель
+## Target model
 
-- Production — один VPS с Docker Compose и reverse proxy Caddy.
-- PostgreSQL — внешняя managed БД. Не добавляй PostgreSQL service в production `docker-compose.yml`.
-- S3-compatible object storage и SMTP — внешние managed services; локально их можно заменять MinIO/Mailpit только в dev compose.
-- Backend API и worker используют один и тот же Docker image, но разные commands/process roles.
-- Frontend — static build, раздаётся через отдельный container/web server за reverse proxy.
+- Production is a single VPS with Docker Compose and the Caddy reverse proxy.
+- PostgreSQL is an external managed database. Do not add a PostgreSQL service to production `docker-compose.yml`.
+- S3-compatible object storage and SMTP are external managed services; locally they can be replaced by MinIO/Mailpit only in dev compose.
+- The backend API and worker use the same Docker image but different commands/process roles.
+- The frontend is a static build served through a separate container/web server behind the reverse proxy.
 
-## Безопасность и конфигурация
+## Security and configuration
 
-- Секреты передаются только через environment/secret management; не коммитить real credentials.
-- `.env.example` должен содержать placeholder values, а не реальные пароли/keys.
-- HTTPS/TLS завершается на Caddy. Backend не должен сам управлять публичными сертификатами.
-- Reverse proxy маршрутизирует `/` во frontend и `/api` в backend API.
-- Security headers и upload size limits должны настраиваться осознанно; не копируй production config из случайных examples.
+- Secrets are passed only through environment/secret management; never commit real credentials.
+- `.env.example` must contain placeholder values, not real passwords/keys.
+- HTTPS/TLS terminates at Caddy. The backend must not manage public certificates itself.
+- The reverse proxy routes `/` to the frontend and `/api` to the backend API.
+- Security headers and upload size limits must be configured deliberately; do not copy production configuration from random examples.
 
-## Эксплуатация
+## Operations
 
-- Не вводи Kubernetes, Redis, Kafka/RabbitMQ или service mesh без явного решения пользователя.
-- Database migrations должны запускаться контролируемо и не должны silently выполняться из каждого replica/container.
-- Backup/restore managed PostgreSQL и S3 lifecycle — обязательная часть production setup.
-- Используй immutable image tags/digests для releases; не деплой непредсказуемый floating `latest` в production.
+- Do not introduce Kubernetes, Redis, Kafka/RabbitMQ, or a service mesh without an explicit user decision.
+- Database migrations must run in a controlled way and must not silently run from every replica/container.
+- Managed PostgreSQL backup/restore and S3 lifecycle rules are mandatory parts of the production setup.
+- Use immutable image tags/digests for releases; do not deploy an unpredictable floating `latest` tag to production.

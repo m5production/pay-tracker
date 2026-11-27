@@ -1,44 +1,44 @@
-# Frontend Web — архитектурные правила
+# Frontend Web — Architectural Rules
 
-## Стек
+## Stack
 
-- React 19 + Vite SPA, TypeScript. Не использовать Next.js без явного решения пользователя.
-- UI library — Mantine; server state — TanStack Query; forms — React Hook Form + Zod.
-- Не добавляй Redux/MobX/Zustand для server state. Локальное UI state держи в React state.
-- Интерфейс на русском, но identifiers в коде — английские термины из `docs/glossary.md`.
+- React 19 + Vite SPA, TypeScript. Do not use Next.js without an explicit user decision.
+- UI library: Mantine; server state: TanStack Query; forms: React Hook Form + Zod.
+- Do not add Redux/MobX/Zustand for server state. Keep local UI state in React state.
+- The interface is in Russian, but code identifiers use English terms from `docs/glossary.md`.
 
 ## Feature-Sliced Design
 
-Используй прагматичный FSD 2.x pages-first:
+Use pragmatic FSD 2.x pages-first:
 
 ```text
 app → pages → widgets → features → entities → shared
 ```
 
-- Не используй deprecated layer `processes`.
-- Разрешены imports только вниз по слоям. `shared` не знает о business entities.
-- Запрещены horizontal imports между sibling slices. Общий код опускай в `entities` или `shared`.
-- Код, нужный одной странице, сначала держи внутри `pages/<page>`; не выноси в `widgets/features` преждевременно.
-- Feature — законченное пользовательское действие: trigger, modal/form, mutation, validation, errors, query invalidation.
-- Не создавай slice ради одного маленького файла без необходимости.
-- Публичный API slice экспортируй через `index.ts`; не импортируй deep internals чужого slice.
-- FSD-структура проверяется Steiger; код и форматирование — Biome.
+- Do not use the deprecated `processes` layer.
+- Imports are allowed only downward through the layers. `shared` must not know about business entities.
+- Horizontal imports between sibling slices are forbidden. Move shared code down to `entities` or `shared`.
+- Keep code needed by only one page inside `pages/<page>` initially; do not move it to `widgets/features` prematurely.
+- A feature is a complete user action: trigger, modal/form, mutation, validation, errors, and query invalidation.
+- Do not create a slice for a single small file without a real need.
+- Export a slice's public API through `index.ts`; do not import another slice's deep internals.
+- The FSD structure is checked by Steiger; code style and formatting are checked by Biome.
 
-## API и типы
+## API and types
 
-- Используй типы/client, сгенерированные из `packages/contracts/openapi.yaml`, когда генератор появится. Не дублируй DTO вручную.
-- Термины API/кода строго из glossary: `contribution`, `note`, `member`, `collection`.
-- Query invalidation должен быть точечным и соответствовать реальным dependencies страницы.
-- Не храни auth token в localStorage. Аутентификация cookie-based; mutation requests должны учитывать CSRF contract backend.
+- Use types/client generated from `packages/contracts/openapi.yaml` once the generator exists. Do not duplicate DTOs manually.
+- API/code terms must strictly follow the glossary: `contribution`, `note`, `member`, `collection`.
+- Query invalidation must be precise and match the page's real data dependencies.
+- Do not store auth tokens in localStorage. Authentication is cookie-based; mutation requests must follow the backend CSRF contract.
 
-## Авторизация и видимость
+## Authorization and visibility
 
-- UI может скрывать недоступные действия, но это только UX. Истинная авторизация всегда на backend.
-- Не запрашивай и не показывай данные, которые backend не должен возвращать пользователю; не пытайся реконструировать hidden members/amounts из косвенных данных.
-- Receipt file access — только через authorized backend endpoint.
+- The UI may hide unavailable actions, but this is only UX. Real authorization is always enforced by the backend.
+- Do not request or display data that the backend must not return to the user; do not reconstruct hidden members/amounts from indirect data.
+- Receipt file access must go only through an authorized backend endpoint.
 
-## Даты и деньги
+## Dates and money
 
-- Все date-only boundaries централизуй в `shared/lib/dates`; не размазывай timezone conversion по компонентам.
-- `date` — календарная дата без времени; timestamps показывай в локальном времени пользователя, если требования не говорят иное.
-- Деньги передавай как integer minor units и форматируй централизованно в `shared/lib/money`; не используй number arithmetic с дробными рублями.
+- Centralize all date-only boundary handling in `shared/lib/dates`; do not scatter timezone conversion across components.
+- A `date` is a calendar date without time; display timestamps in the user's local time unless requirements say otherwise.
+- Pass money as integer minor units and format it centrally in `shared/lib/money`; do not use fractional-ruble number arithmetic.

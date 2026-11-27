@@ -1,46 +1,46 @@
-# Pay Tracker — правила для AI-агентов
+# Pay Tracker — Rules for AI Agents
 
-Эти правила обязательны для любого кода в репозитории. В подкаталогах есть более конкретные правила: читай `AGENTS.md` рядом с изменяемым кодом.
+These rules are mandatory for all code in this repository. More specific rules live in subdirectories: read the `AGENTS.md` closest to the code you are changing.
 
-## Источники истины
+## Sources of truth
 
-- Перед изменением доменного поведения прочитай `docs/glossary.md` и релевантный файл из `docs/requirements/`.
-- Используй в коде, API и БД только термины из глоссария: `collection`, `member`, `contribution`, `note`, `receipt`. Не используй `payment` вместо `contribution` и `comment` вместо `note`.
-- Не придумывай новые бизнес-правила. Если требования отсутствуют, неоднозначны или противоречат друг другу — остановись и уточни у пользователя.
-- OpenAPI-контракт находится в `packages/contracts`; frontend не должен вручную дублировать API-типы, если их можно получить из контракта.
+- Before changing domain behavior, read `docs/glossary.md` and the relevant file in `docs/requirements/`.
+- Use only glossary terms in code, APIs, and the database: `collection`, `member`, `contribution`, `note`, `receipt`. Do not use `payment` instead of `contribution` or `comment` instead of `note`.
+- Do not invent new business rules. If requirements are missing, ambiguous, or contradictory, stop and ask the user.
+- The OpenAPI contract lives in `packages/contracts`; the frontend must not manually duplicate API types when they can be derived from the contract.
 
-## Принятая архитектура
+## Accepted architecture
 
-- Monorepo на TypeScript. Package manager — только `pnpm`; не используй `npm`, `yarn` или `bun` для зависимостей.
-- Production runtime — Node.js 26 LTS. Не переводить backend на Bun без явного решения пользователя.
-- Backend — модульный монолит NestJS + Fastify; frontend — React + Vite SPA; БД — PostgreSQL с Prisma.
-- Не вводить микросервисы, Kubernetes, Kafka/RabbitMQ, Redis, GraphQL, MongoDB, Next.js или stateless JWT без явного одобрения пользователя.
-- Background jobs — через `pg-boss` и PostgreSQL; email — через transactional outbox.
-- Продакшен-БД — managed PostgreSQL; не добавлять PostgreSQL в production Docker Compose.
+- TypeScript monorepo. Package manager: `pnpm` only; do not use `npm`, `yarn`, or `bun` for dependencies.
+- Production runtime: Node.js 26 LTS. Do not migrate the backend to Bun without an explicit user decision.
+- Backend: NestJS + Fastify modular monolith. Frontend: React + Vite SPA. Database: PostgreSQL with Prisma.
+- Do not introduce microservices, Kubernetes, Kafka/RabbitMQ, Redis, GraphQL, MongoDB, Next.js, or stateless JWT without explicit user approval.
+- Background jobs use `pg-boss` and PostgreSQL; email uses a transactional outbox.
+- The production database is managed PostgreSQL; do not add PostgreSQL to the production Docker Compose file.
 
-## Границы monorepo
+## Monorepo boundaries
 
-- В корне держи только orchestration и общие инструменты: workspace scripts, lockfile, общие lint/type configs.
-- Backend-зависимости и конфигурация — в `apps/api`; frontend-зависимости и конфигурация — в `apps/web`; API-контракты — в `packages/contracts`; deployment — в `deploy`.
-- Не устанавливай React, NestJS, Prisma или Vite в корневой `package.json`.
-- Используй pnpm workspace filtering (`pnpm --filter ...`) вместо запуска скриптов из произвольных каталогов.
-- Фиксируй версии зависимостей точными версиями. Не добавляй свежие версии младше 7 дней без необходимости.
+- Keep only orchestration and shared tooling in the repository root: workspace scripts, lockfile, shared lint/type configs.
+- Backend dependencies and configuration belong in `apps/api`; frontend dependencies and configuration belong in `apps/web`; API contracts belong in `packages/contracts`; deployment configuration belongs in `deploy`.
+- Do not install React, NestJS, Prisma, or Vite in the root `package.json`.
+- Use pnpm workspace filtering (`pnpm --filter ...`) instead of running scripts from arbitrary directories.
+- Pin dependency versions exactly. Do not add package versions released less than 7 days ago unless necessary.
 
-## Непреложные доменные инварианты
+## Non-negotiable domain invariants
 
-- Регистрация возможна только по приглашению.
-- Авторизация проверяется только на сервере. UI-фильтрация и query-параметры не являются механизмом безопасности.
-- Все бизнес-данные удаляются только через soft delete; физическое удаление возможно только если явно разрешено требованиями.
-- Audit log неизменяем и пишется в той же транзакции БД, что и бизнес-изменение.
-- Секреты, пароли, hashes, tokens и содержимое файлов никогда не попадают в audit log, логи или ошибки API.
-- Деньги хранятся точно: integer minor units (kopecks), никогда `float`/`double`.
-- `date` — календарная дата без timezone; timestamps — UTC.
-- Статусы collection: `draft`, `active`, `completed`, `cancelled`.
-- Статусы contribution: `pending`, `confirmed`, `rejected`, `revoked`.
-- Receipt доступен только автору contribution, модераторам и администраторам, если требования не расширяют доступ явно.
+- Registration is invitation-only.
+- Authorization is enforced only on the server. UI filtering and query parameters are not security mechanisms.
+- All business data uses soft delete; physical deletion is allowed only when requirements explicitly permit it.
+- The audit log is immutable and is written in the same database transaction as the business change.
+- Secrets, passwords, hashes, tokens, and file contents must never appear in the audit log, application logs, or API errors.
+- Money is stored exactly as integer minor units (kopecks), never as `float`/`double`.
+- `date` values are calendar dates without a timezone; timestamps are UTC.
+- Collection statuses: `draft`, `active`, `completed`, `cancelled`.
+- Contribution statuses: `pending`, `confirmed`, `rejected`, `revoked`.
+- A receipt is visible only to the contribution author, moderators, and admins unless requirements explicitly expand access.
 
-## Рабочий процесс
+## Workflow
 
-- После изменений запускай минимум `pnpm lint`. Когда появятся приложения — также `pnpm typecheck` и релевантные тесты.
-- Biome проверяет только JS/TS/JSON/CSS. Не форматируй массово Markdown/YAML и не переписывай документацию без явной задачи.
-- Не совершай destructive git/database operations без явного подтверждения пользователя.
+- After changes, run at least `pnpm lint`. Once applications exist, also run `pnpm typecheck` and relevant tests.
+- Biome checks only JS/TS/JSON/CSS. Do not mass-format Markdown/YAML or rewrite documentation unless that is the explicit task.
+- Never perform destructive git/database operations without explicit user confirmation.
