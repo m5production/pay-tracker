@@ -8,9 +8,9 @@
 
 | Документ | Назначение |
 |---|---|
-| [01-glossary.md](01-glossary.md) | Глоссарий (RU → EN) |
+| [glossary.md](glossary.md) | Глоссарий (RU → EN) |
 | [requirements/00-overview.md](requirements/00-overview.md) | Бизнес-требования (BRD), разбитые по доменам |
-| [03-issues-and-proposals.md](03-issues-and-proposals.md) | Вопросы и решения по ним |
+| [issues-and-proposals.md](issues-and-proposals.md) | Вопросы и решения по ним |
 
 ## Обозначения
 
