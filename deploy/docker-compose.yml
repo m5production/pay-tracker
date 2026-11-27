@@ -1,0 +1,47 @@
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - web
+      - api
+
+  web:
+    image: ghcr.io/m5production/pay-tracker-web:${WEB_VERSION:?set WEB_VERSION}
+    restart: unless-stopped
+
+  api:
+    image: ghcr.io/m5production/pay-tracker-api:${API_VERSION:?set API_VERSION}
+    restart: unless-stopped
+    env_file:
+      - .env
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8000/api/v1/health/ready').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  worker:
+    image: ghcr.io/m5production/pay-tracker-api:${API_VERSION:?set API_VERSION}
+    restart: unless-stopped
+    command: ["node", "dist/worker.js"]
+    env_file:
+      - .env
+
+volumes:
+  caddy-data:
+  caddy-config:
