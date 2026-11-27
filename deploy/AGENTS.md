@@ -4,7 +4,7 @@
 
 - Production is a single VPS with Docker Compose and the Caddy reverse proxy.
 - PostgreSQL is an external managed database. Do not add a PostgreSQL service to production `docker-compose.yml`.
-- S3-compatible object storage and SMTP are external managed services; locally they can be replaced by MinIO/Mailpit only in dev compose.
+- Receipt file bytes are stored in Yandex Object Storage in production. SMTP is an external managed service. MinIO/Mailpit may replace them only in local dev compose.
 - The backend API and worker use the same Docker image but different commands/process roles.
 - The frontend is a static build served through a separate container/web server behind the reverse proxy.
 
@@ -20,5 +20,5 @@
 
 - Do not introduce Kubernetes, Redis, Kafka/RabbitMQ, or a service mesh without an explicit user decision.
 - Database migrations must run in a controlled way and must not silently run from every replica/container.
-- Managed PostgreSQL backup/restore and S3 lifecycle rules are mandatory parts of the production setup.
+- Managed PostgreSQL backup/restore and Yandex Object Storage lifecycle/versioning rules are mandatory parts of the production setup.
 - Use immutable image tags/digests for releases; do not deploy an unpredictable floating `latest` tag to production.

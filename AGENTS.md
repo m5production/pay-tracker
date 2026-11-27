@@ -16,6 +16,7 @@ These rules are mandatory for all code in this repository. More specific rules l
 - Backend: NestJS + Fastify modular monolith. Frontend: React + Vite SPA. Database: PostgreSQL with Prisma.
 - Do not introduce microservices, Kubernetes, Kafka/RabbitMQ, Redis, GraphQL, MongoDB, Next.js, or stateless JWT without explicit user approval.
 - Background jobs use `pg-boss` and PostgreSQL; email uses a transactional outbox.
+- Production receipt file bytes are stored in Yandex Object Storage; do not use local/server filesystem as primary receipt storage. MinIO may be used only as a local development substitute.
 - The production database is managed PostgreSQL; do not add PostgreSQL to the production Docker Compose file.
 
 ## Monorepo boundaries

@@ -35,7 +35,7 @@
 
 ## Files and external services
 
-- PostgreSQL stores only receipt metadata; file bytes are stored in S3-compatible object storage.
+- PostgreSQL stores only receipt metadata; production file bytes are stored in Yandex Object Storage. Do not use local/server filesystem as primary receipt storage.
 - Uploads are limited to 10 MB; validate content type and magic bytes. Do not trust only the MIME header.
 - Receipt downloads/streams always pass an authorization check.
 - SMTP, S3, and PostgreSQL are configured through environment variables; never commit secrets.
