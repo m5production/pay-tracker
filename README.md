@@ -14,6 +14,10 @@ deploy/              production deployment configuration
 docs/                бизнес-требования и глоссарий
 ```
 
+## Правила для AI-инструментов
+
+Общие архитектурные правила находятся в корневом `AGENTS.md`. Более конкретные правила лежат рядом с кодом: `apps/api/AGENTS.md`, `apps/web/AGENTS.md`, `packages/contracts/AGENTS.md` и `deploy/AGENTS.md`. Перед изменением доменной логики также нужно сверяться с `docs/glossary.md` и `docs/requirements/`.
+
 ## Требования
 
 - Node.js 26.13.1 или новее ветки 26 LTS;
