@@ -25,6 +25,18 @@ corepack prepare pnpm@12.23.0 --activate
 pnpm install
 ```
 
+## Линтинг
+
+- **Biome** — форматирование и базовый линтинг JavaScript/TypeScript/JSON/CSS.
+- **Steiger** — контроль архитектуры frontend по Feature-Sliced Design.
+
+```bash
+pnpm lint          # Biome + Steiger
+pnpm lint:code     # только Biome
+pnpm lint:fsd      # только Steiger
+pnpm format        # автоформатирование через Biome
+```
+
 ## Текущее состояние
 
 Сейчас создан каркас monorepo. Каталоги `apps/api` и `apps/web` зарезервированы под backend и frontend, но сами приложения ещё не сгенерированы. База данных в production предполагается managed, поэтому PostgreSQL не входит в `deploy/docker-compose.yml`.
