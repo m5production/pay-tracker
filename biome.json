@@ -11,6 +11,8 @@
       "**/*.{js,jsx,ts,tsx,json,jsonc,css}",
       "!!**/node_modules",
       "!!**/dist",
+      "!!**/dist-test",
+      "!!packages/contracts/generated",
       "!!**/coverage",
       "!!**/.turbo"
     ]
@@ -28,6 +30,9 @@
     }
   },
   "javascript": {
+    "parser": {
+      "unsafeParameterDecoratorsEnabled": true
+    },
     "formatter": {
       "quoteStyle": "single",
       "semicolons": "always",
@@ -41,5 +46,17 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["apps/api/**/*.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useImportType": "off"
+          }
+        }
+      }
+    }
+  ]
 }

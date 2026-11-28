@@ -78,13 +78,22 @@ pnpm --filter @pay-tracker/contracts generate
 
 Открытые вопросы из `docs/issues-and-proposals.md` отсутствуют; перечисленные выше архитектурные пробелы закрыты. Если одно из решений пересматривается, сначала обновляются требования и этот план, затем код.
 
+Во время составления endpoint inventory были выявлены дополнительные пробелы требований. Решения подтверждены до этапа 2:
+
+| ID | Вопрос | Принятое решение | Статус |
+|---|---|---|---|
+| D-07 | Кто может редактировать профиль пользователя и какие поля? | Пользователь редактирует своё имя для отображения; admin может редактировать имя и e-mail любого пользователя | принято |
+| D-08 | Можно ли заменить уже загруженный receipt? | Можно, пока contribution находится в статусе `pending`; замену может выполнить author contribution, moderator или admin. После `confirmed`, `rejected` или `revoked` замена запрещена | принято |
+| D-09 | Может ли существовать несколько одновременно активных invitations на один email? | Нет. Создание нового invitation на тот же email отзывает предыдущие неиспользованные invitations | принято |
+| D-10 | Как создать contribution с обязательным receipt без промежуточного состояния без файла? | Используется temporary receipt upload: файл сначала загружается отдельным multipart endpoint и возвращает `receiptUploadId`; contribution создаётся JSON с этим ID. Backend создаёт contribution только при действительном, принадлежащем пользователю и неиспользованном upload. Непривязанные uploads очищаются фоново | принято |
+
 ## 4. Дорожная карта
 
 | Этап | Название | Статус | Основной результат |
 |---:|---|---|---|
-| 0 | Scope baseline и технические решения | в работе | Подтверждённый scope, endpoint inventory, решения D-01…D-06 |
-| 1 | Backend bootstrap и локальная инфраструктура | не начат | Запускаемый NestJS/Fastify API, worker entrypoint, тестовая инфраструктура |
-| 2 | Полный OpenAPI contract v1 | не начат | Согласованный контракт всех серверных endpoints |
+| 0 | Scope baseline и технические решения | выполнен | Подтверждённый scope, endpoint inventory, решения D-01…D-10 |
+| 1 | Backend bootstrap и локальная инфраструктура | выполнен | Запускаемый NestJS/Fastify API, worker entrypoint, тестовая инфраструктура |
+| 2 | Полный OpenAPI contract v1 | на проверке | Согласованный контракт всех серверных endpoints |
 | 3 | Схема PostgreSQL, Prisma, миграции, audit/outbox foundation | не начат | Миграции, доменные ограничения целостности, append-only audit |
 | 4 | Аутентификация, сессии, пользователи, приглашения и письма | не начат | Рабочий invitation-only вход и администрирование пользователей |
 | 5 | Сборы и этапы | не начат | CRUD/жизненный цикл collection и stage с доменными ограничениями |
@@ -103,18 +112,18 @@ pnpm --filter @pay-tracker/contracts generate
 
 Задачи:
 
-- [ ] Составить endpoint inventory по доменам: auth, users, collections, stages, members, contributions, receipts, notes, statistics, audit, health.
-- [ ] Сопоставить каждый Must-требование хотя бы одному endpoint, domain service, constraint или background job.
+- [x] Составить endpoint inventory по доменам: auth, users, collections, stages, members, contributions, receipts, notes, statistics, audit, health.
+- [x] Сопоставить каждый Must-требование хотя бы одному endpoint, domain service, constraint или background job.
 - [x] Подтвердить решения D-01…D-06.
-- [ ] Зафиксировать соглашения API: пагинация, сортировка, фильтры, идемпотентность, CSRF, формат ошибок RFC 9457, naming полей.
-- [ ] Определить формат локального окружения: PostgreSQL, MinIO, Mailpit только для local dev; production managed PostgreSQL/S3/SMTP не дублировать в compose.
+- [x] Зафиксировать соглашения API: пагинация, сортировка, фильтры, идемпотентность, CSRF, формат ошибок RFC 9457, naming полей.
+- [x] Определить формат локального окружения: PostgreSQL, MinIO, Mailpit только для local dev; production managed PostgreSQL/S3/SMTP не дублировать в compose.
 
 Контроль завершения:
 
-- [ ] Нет Must-требований без ответственного этапа реализации.
-- [ ] Нет противоречий с glossary и статусами `draft/active/completed/cancelled`, `pending/confirmed/rejected/revoked`.
+- [x] Нет Must-требований без ответственного этапа реализации.
+- [x] Нет противоречий с glossary и статусами `draft/active/completed/cancelled`, `pending/confirmed/rejected/revoked`.
 - [x] Пользователь подтвердил все блокирующие решения D-xx.
-- [ ] Изменения, если они вносились в документацию, проходят `pnpm lint`.
+- [x] Изменения, если они вносились в документацию, проходят `pnpm lint`.
 
 ---
 
@@ -124,27 +133,27 @@ pnpm --filter @pay-tracker/contracts generate
 
 Задачи:
 
-- [ ] Создать `apps/api` на NestJS 12 + Fastify 5 + TypeScript strict mode.
-- [ ] Закрепить точные версии зависимостей в `apps/api/package.json`; не устанавливать backend-зависимости в root.
-- [ ] Добавить entrypoints `main.ts` для HTTP API и `worker.ts` для background worker из одного Docker image.
-- [ ] Настроить конфигурацию через environment variables с валидацией схемы на старте.
-- [ ] Реализовать `/api/v1/health/live` и `/api/v1/health/ready` в соответствии с текущим OpenAPI.
-- [ ] Добавить единый RFC 9457 error filter без утечки stack trace, SQL и секретов.
-- [ ] Добавить structured logging с request id и redaction секретов/паролей/токенов/cookies.
-- [ ] Настроить CORS только для разрешённого `WEB_ORIGIN`.
-- [ ] Добавить базовые security headers и body size limit для uploads.
-- [ ] Добавить unit/integration test setup и npm scripts: `dev`, `build`, `test`, `test:integration`, `typecheck`.
-- [ ] Добавить `docker-compose.dev.yml` или аналогичный local-only compose для PostgreSQL, MinIO и Mailpit, не изменяя production compose.
-- [ ] Добавить Dockerfile backend с production build и отдельной командой worker.
+- [x] Создать `apps/api` на NestJS 12 + Fastify 5 + TypeScript strict mode.
+- [x] Закрепить точные версии зависимостей в `apps/api/package.json`; не устанавливать backend-зависимости в root.
+- [x] Добавить entrypoints `main.ts` для HTTP API и `worker.ts` для background worker из одного Docker image.
+- [x] Настроить конфигурацию через environment variables с валидацией схемы на старте.
+- [x] Реализовать `/api/v1/health/live` и `/api/v1/health/ready` в соответствии с текущим OpenAPI.
+- [x] Добавить единый RFC 9457 error filter без утечки stack trace, SQL и секретов.
+- [x] Добавить structured logging с request id и redaction секретов/паролей/токенов/cookies.
+- [x] Настроить CORS только для разрешённого `WEB_ORIGIN`.
+- [x] Добавить базовые security headers и body size limit для uploads.
+- [x] Добавить unit/integration test setup и npm scripts: `dev`, `build`, `test`, `test:integration`, `typecheck`.
+- [x] Добавить `docker-compose.dev.yml` или аналогичный local-only compose для PostgreSQL, MinIO и Mailpit, не изменяя production compose.
+- [x] Добавить Dockerfile backend с production build и отдельной командой worker.
 
 Контроль завершения:
 
-- [ ] `pnpm --filter @pay-tracker/api build` успешно.
-- [ ] `pnpm --filter @pay-tracker/api test` успешно.
-- [ ] `pnpm lint` и `pnpm typecheck` успешны.
-- [ ] `GET /api/v1/health/live` возвращает контрактный ответ.
-- [ ] `GET /api/v1/health/ready` корректно возвращает `503` без доступной БД и `200` с доступной БД.
-- [ ] В логах не выводятся cookies, пароли, токены и секреты.
+- [x] `pnpm --filter @pay-tracker/api build` успешно.
+- [x] `pnpm --filter @pay-tracker/api test` успешно.
+- [x] `pnpm lint` и `pnpm typecheck` успешны.
+- [x] `GET /api/v1/health/live` возвращает контрактный ответ.
+- [x] `GET /api/v1/health/ready` корректно возвращает `503` без доступной БД и `200` с доступной БД.
+- [x] В логах не выводятся cookies, пароли, токены и секреты.
 
 ---
 
@@ -154,24 +163,24 @@ pnpm --filter @pay-tracker/contracts generate
 
 Задачи:
 
-- [ ] Добавить security schemes: opaque session cookie и CSRF header/token для mutations.
-- [ ] Добавить общие schema components: `Problem`, пагинация, `User`, `Collection`, `Stage`, `Member`, `Contribution`, `Receipt`, `Note`, `AuditEvent`, enums.
-- [ ] Описать endpoints auth: login, logout, current session/profile, password reset request/confirm, password change.
-- [ ] Описать admin endpoints users/invitations/roles/delete/restore.
-- [ ] Описать endpoints collections/stages/members/contributions/receipts/notes/statistics/audit.
-- [ ] Явно описать идемпотентность создания contribution через `Idempotency-Key` или эквивалент.
-- [ ] Явно описать ограничения receipt upload: JPG/PNG/HEIC/PDF, максимум 10 МБ, один файл на contribution.
-- [ ] Описать machine-readable error codes для validation, authorization, conflict, not found, rate limiting, invalid state transition.
-- [ ] Описать семантику `404` для недоступных private resources, чтобы не раскрывать их существование.
-- [ ] Добавить генерацию TypeScript types/client для будущего frontend и compile-check сгенерированного кода.
-- [ ] Проверить соответствие naming терминам: только `collection`, `member`, `contribution`, `note`, `receipt`.
+- [x] Добавить security schemes: opaque session cookie и CSRF header/token для mutations.
+- [x] Добавить общие schema components: `Problem`, пагинация, `User`, `Collection`, `Stage`, `Member`, `Contribution`, `Receipt`, `Note`, `AuditEvent`, enums.
+- [x] Описать endpoints auth: login, logout, current session/profile, password reset request/confirm, password change.
+- [x] Описать admin endpoints users/invitations/roles/delete/restore.
+- [x] Описать endpoints collections/stages/members/contributions/receipts/notes/statistics/audit.
+- [x] Явно описать идемпотентность создания contribution через `Idempotency-Key` или эквивалент.
+- [x] Явно описать ограничения receipt upload: JPG/PNG/HEIC/PDF, максимум 10 МБ, один файл на contribution.
+- [x] Описать machine-readable error codes для validation, authorization, conflict, not found, rate limiting, invalid state transition.
+- [x] Описать семантику `404` для недоступных private resources, чтобы не раскрывать их существование.
+- [x] Добавить генерацию TypeScript types/client для будущего frontend и compile-check сгенерированного кода.
+- [x] Проверить соответствие naming терминам: только `collection`, `member`, `contribution`, `note`, `receipt`.
 
 Контроль завершения:
 
-- [ ] OpenAPI проходит validate/lint без ошибок.
-- [ ] Нет floating-point money; все суммы — `amountMinor` integer.
-- [ ] Нет ручного дублирования API types в backend/frontend там, где типы можно вывести из контракта.
-- [ ] Каждый endpoint содержит security requirements и описание ролевых ограничений.
+- [x] OpenAPI проходит validate/lint без ошибок.
+- [x] Нет floating-point money; все суммы — `amountMinor` integer.
+- [x] Нет ручного дублирования API types в backend/frontend там, где типы можно вывести из контракта.
+- [x] Каждый endpoint содержит security requirements и описание ролевых ограничений.
 - [ ] Пользователь или maintainer подтвердил контракт как baseline v1.
 
 ---

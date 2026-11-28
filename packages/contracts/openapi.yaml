@@ -1,66 +1,1585 @@
 openapi: 3.1.0
 info:
   title: Pay Tracker API
-  version: 0.0.0
-  description: Contract skeleton. Domain endpoints are added together with backend implementation.
+  version: 1.0.0-draft
+  license:
+    name: Proprietary
+  description: >-
+    HTTP API contract for Pay Tracker 1.0. Base path is /api/v1. Authentication
+    uses an opaque server-side session cookie. Cookie-authenticated mutations
+    also require the X-CSRF-Token header. Dates are calendar dates in UTC;
+    timestamps are UTC instants; money is integer kopecks in amountMinor fields.
 servers:
   - url: /api/v1
+tags:
+  - name: system
+    description: Operational health endpoints.
+  - name: auth
+    description: Authentication, sessions, password reset and invitation acceptance.
+  - name: users
+    description: Current user profile endpoints.
+  - name: admin
+    description: Administrative user and invitation management.
+  - name: collections
+    description: Collection lifecycle and stage management.
+  - name: members
+    description: Collection membership management.
+  - name: contributions
+    description: Contribution creation, review and lifecycle operations.
+  - name: receipts
+    description: Receipt upload, replacement, metadata and authorized download.
+  - name: notes
+    description: Contribution note management.
+  - name: statistics
+    description: Personal statistics and collection export.
+  - name: audit
+    description: Audit event access.
 paths:
   /health/live:
     get:
+      tags: [system]
       operationId: getLiveness
       summary: Check whether the API process is running
+      security: []
       responses:
         '200':
           description: The process is running
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/HealthStatus'
+              schema: { $ref: '#/components/schemas/HealthStatus' }
   /health/ready:
     get:
+      tags: [system]
       operationId: getReadiness
-      summary: Check whether the API is ready to serve traffic
+      summary: Check whether critical API dependencies are available
+      security: []
       responses:
         '200':
           description: The API is ready
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/HealthStatus'
-        '503':
-          description: The API is not ready
+              schema: { $ref: '#/components/schemas/HealthStatus' }
+        '503': { $ref: '#/components/responses/ReadinessProblem' }
+
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Log in with email and password
+      description: Creates an opaque server-side session and sets the session cookie. Rate limited; after 5 failed attempts login for the email is blocked for 15 minutes.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Login succeeded
           content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionResponse' }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '429': { $ref: '#/components/responses/RateLimitedProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: End the current session
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      responses:
+        '204': { description: Session ended }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/CsrfProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /auth/session:
+    get:
+      tags: [auth]
+      operationId: getCurrentSession
+      summary: Get current user, session expiry and CSRF token
+      security: [ { cookieAuth: [] } ]
+      responses:
+        '200':
+          description: Current session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionResponse' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /auth/password-reset/request:
+    post:
+      tags: [auth]
+      operationId: requestPasswordReset
+      summary: Request a password reset email
+      description: The response is identical for existing and non-existing emails.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasswordResetRequest' }
+      responses:
+        '202':
+          description: Request accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessageResponse' }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '429': { $ref: '#/components/responses/RateLimitedProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /auth/password-reset/confirm:
+    post:
+      tags: [auth]
+      operationId: confirmPasswordReset
+      summary: Set a new password using a one-time reset token
+      description: The token expires after 1 hour. Successful reset invalidates all active sessions for the user.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasswordResetConfirmRequest' }
+      responses:
+        '204': { description: Password changed }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '429': { $ref: '#/components/responses/RateLimitedProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /auth/password/change:
+    post:
+      tags: [auth]
+      operationId: changePassword
+      summary: Change the current user's password
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasswordChangeRequest' }
+      responses:
+        '204': { description: Password changed }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/CsrfProblem' }
+        '429': { $ref: '#/components/responses/RateLimitedProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /auth/invitations/accept:
+    post:
+      tags: [auth]
+      operationId: acceptInvitation
+      summary: Activate an account using an invitation token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvitationAcceptRequest' }
+      responses:
+        '200':
+          description: Account activated and session created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionResponse' }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '409': { $ref: '#/components/responses/ConflictProblem' }
+        '429': { $ref: '#/components/responses/RateLimitedProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /users/me/profile:
+    patch:
+      tags: [users]
+      operationId: updateMyProfile
+      summary: Update the current user's display name
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MyProfileUpdateRequest' }
+      responses:
+        '200': { description: Updated profile, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/CsrfProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+
+  /admin/users:
+    get:
+      tags: [admin]
+      operationId: listAdminUsers
+      summary: List users with roles and statuses
+      description: Admin only.
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/UserStatus' } }
+        - { name: role, in: query, schema: { $ref: '#/components/schemas/UserRole' } }
+        - { name: query, in: query, schema: { type: string, minLength: 1, maxLength: 200 }, description: Case-insensitive display name or email fragment }
+      responses:
+        '200': { description: Users page, content: { application/json: { schema: { $ref: '#/components/schemas/UserPage' } } } }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /admin/users/{userId}:
+    get:
+      tags: [admin]
+      operationId: getAdminUser
+      summary: Get user details
+      description: Admin only.
+      security: [ { cookieAuth: [] } ]
+      parameters: [ { $ref: '#/components/parameters/UserId' } ]
+      responses:
+        '200': { description: User details, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+    delete:
+      tags: [admin]
+      operationId: deleteAdminUser
+      summary: Soft-delete a user
+      description: Admin only. The last active admin cannot be deleted.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/UserId' } ]
+      responses:
+        '204': { description: User soft-deleted }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/ConflictProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /admin/users/{userId}/profile:
+    patch:
+      tags: [admin]
+      operationId: updateAdminUserProfile
+      summary: Update a user's display name and/or email
+      description: Admin only. Email uniqueness is case-insensitive.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/UserId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminUserProfileUpdateRequest' }
+      responses:
+        '200': { description: Updated user, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/ConflictProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /admin/users/{userId}/role:
+    patch:
+      tags: [admin]
+      operationId: updateAdminUserRole
+      summary: Reassign a user's single role
+      description: Admin only. The last active admin cannot be demoted.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/UserId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserRoleUpdateRequest' }
+      responses:
+        '200': { description: Updated user, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/ConflictProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /admin/users/{userId}/restore:
+    post:
+      tags: [admin]
+      operationId: restoreAdminUser
+      summary: Restore a soft-deleted user
+      description: Admin only.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/UserId' } ]
+      responses:
+        '200': { description: Restored user, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/ConflictProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /admin/invitations:
+    get:
+      tags: [admin]
+      operationId: listAdminInvitations
+      summary: List invitations
+      description: Admin only.
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/InvitationStatus' } }
+      responses:
+        '200': { description: Invitations page, content: { application/json: { schema: { $ref: '#/components/schemas/InvitationPage' } } } }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+    post:
+      tags: [admin]
+      operationId: createAdminInvitation
+      summary: Create and send an invitation
+      description: Admin only. Creating a new invitation for an email revokes all previous unused active invitations for that email.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvitationCreateRequest' }
+      responses:
+        '201': { description: Invitation created, content: { application/json: { schema: { $ref: '#/components/schemas/Invitation' } } } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '409': { $ref: '#/components/responses/ConflictProblem' }
+        '429': { $ref: '#/components/responses/RateLimitedProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /admin/invitations/{invitationId}/resend:
+    post:
+      tags: [admin]
+      operationId: resendAdminInvitation
+      summary: Resend an invitation
+      description: Admin only. Resending invalidates the previous invitation link.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/InvitationId' } ]
+      responses:
+        '200': { description: Invitation resent, content: { application/json: { schema: { $ref: '#/components/schemas/Invitation' } } } }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/ConflictProblem' }
+        '429': { $ref: '#/components/responses/RateLimitedProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /admin/invitations/{invitationId}/revoke:
+    post:
+      tags: [admin]
+      operationId: revokeAdminInvitation
+      summary: Revoke an unused invitation
+      description: Admin only.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/InvitationId' } ]
+      responses:
+        '200': { description: Invitation revoked, content: { application/json: { schema: { $ref: '#/components/schemas/Invitation' } } } }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/ConflictProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+
+  /collections:
+    get:
+      tags: [collections]
+      operationId: listCollections
+      summary: List collections visible to the current user
+      description: Open active collections are visible to all users. Closed collections are visible only to members, former staged-collection members, moderators and admins. Drafts are visible only to moderators and admins.
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/CollectionStatus' } }
+      responses:
+        '200': { description: Collections page, content: { application/json: { schema: { $ref: '#/components/schemas/CollectionPage' } } } }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+    post:
+      tags: [collections]
+      operationId: createCollection
+      summary: Create a draft collection
+      description: Moderator/admin only. By default all active users become members, amount type is fixed, payment method is bank transfer, receipt is required, access is closed, and all visibility settings are enabled.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CollectionCreateRequest' }
+      responses:
+        '201': { description: Draft collection created, content: { application/json: { schema: { $ref: '#/components/schemas/CollectionDetails' } } } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /collections/{collectionId}:
+    get:
+      tags: [collections]
+      operationId: getCollection
+      summary: Get a visibility-aware collection card
+      description: The response depends on role, membership and visibility settings. Inaccessible private resources return 404.
+      security: [ { cookieAuth: [] } ]
+      parameters: [ { $ref: '#/components/parameters/CollectionId' } ]
+      responses:
+        '200': { description: Collection details, content: { application/json: { schema: { $ref: '#/components/schemas/CollectionDetails' } } } }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+    patch:
+      tags: [collections]
+      operationId: updateCollection
+      summary: Update collection description and editable parameters
+      description: Moderator/admin according to collection lifecycle. Fields locked after start cannot be changed even by admin.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/CollectionId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CollectionUpdateRequest' }
+      responses:
+        '200': { description: Updated collection, content: { application/json: { schema: { $ref: '#/components/schemas/CollectionDetails' } } } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/ConflictProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /collections/{collectionId}/publish:
+    post:
+      tags: [collections]
+      operationId: publishCollection
+      summary: Publish a draft collection
+      description: Moderator/admin only. Start date must not be earlier than the current UTC date.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/CollectionId' } ]
+      responses:
+        '200': { description: Published collection, content: { application/json: { schema: { $ref: '#/components/schemas/CollectionDetails' } } } }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/InvalidStateProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /collections/{collectionId}/complete:
+    post:
+      tags: [collections]
+      operationId: completeCollection
+      summary: Complete an active collection early
+      description: Moderator/admin only.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/CollectionId' } ]
+      responses:
+        '200': { description: Completed collection, content: { application/json: { schema: { $ref: '#/components/schemas/CollectionDetails' } } } }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/InvalidStateProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /collections/{collectionId}/cancel:
+    post:
+      tags: [collections]
+      operationId: cancelCollection
+      summary: Cancel a draft or active collection
+      description: Moderator/admin only.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/CollectionId' } ]
+      responses:
+        '200': { description: Cancelled collection, content: { application/json: { schema: { $ref: '#/components/schemas/CollectionDetails' } } } }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/InvalidStateProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /collections/{collectionId}/stages:
+    post:
+      tags: [collections]
+      operationId: createCollectionStage
+      summary: Add a future stage to a staged collection
+      description: Moderator/admin according to lifecycle. Stages must remain contiguous and non-overlapping.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/CollectionId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StageUpsertRequest' }
+      responses:
+        '201': { description: Stage created, content: { application/json: { schema: { $ref: '#/components/schemas/Stage' } } } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/ConflictProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /collections/{collectionId}/stages/preview:
+    post:
+      tags: [collections]
+      operationId: previewCollectionStages
+      summary: Preview weekly or monthly stage splitting without saving it
+      description: Moderator/admin only.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/CollectionId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StagePreviewRequest' }
+      responses:
+        '200': { description: Generated stage preview, content: { application/json: { schema: { $ref: '#/components/schemas/StagePreviewResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/ConflictProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /collections/{collectionId}/stages/{stageId}:
+    patch:
+      tags: [collections]
+      operationId: updateCollectionStage
+      summary: Update a future stage
+      description: Moderator/admin according to lifecycle. Started stages cannot be changed.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters:
+        - { $ref: '#/components/parameters/CollectionId' }
+        - { $ref: '#/components/parameters/StageId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StageUpsertRequest' }
+      responses:
+        '200': { description: Stage updated, content: { application/json: { schema: { $ref: '#/components/schemas/Stage' } } } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/ConflictProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+    delete:
+      tags: [collections]
+      operationId: deleteCollectionStage
+      summary: Soft-delete a future stage
+      description: Moderator/admin according to lifecycle. A staged collection must retain at least two stages.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters:
+        - { $ref: '#/components/parameters/CollectionId' }
+        - { $ref: '#/components/parameters/StageId' }
+      responses:
+        '204': { description: Stage deleted }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/ConflictProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+
+  /collections/{collectionId}/members:
+    get:
+      tags: [members]
+      operationId: listCollectionMembers
+      summary: List members for collection management
+      description: Moderator/admin only.
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - { $ref: '#/components/parameters/CollectionId' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200': { description: Members page, content: { application/json: { schema: { $ref: '#/components/schemas/MemberPage' } } } }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+    post:
+      tags: [members]
+      operationId: addCollectionMember
+      summary: Add an active user to a collection
+      description: Moderator/admin according to lifecycle. For staged collections startStageId defaults to the current stage on the addition date.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/CollectionId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MemberCreateRequest' }
+      responses:
+        '201': { description: Member added, content: { application/json: { schema: { $ref: '#/components/schemas/Member' } } } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/ConflictProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /collections/{collectionId}/members/{memberId}:
+    patch:
+      tags: [members]
+      operationId: updateCollectionMember
+      summary: Update member participation settings
+      description: Moderator/admin according to lifecycle. startStageId cannot be moved after a stage for which the member already has an active contribution.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters:
+        - { $ref: '#/components/parameters/CollectionId' }
+        - { $ref: '#/components/parameters/MemberId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MemberUpdateRequest' }
+      responses:
+        '200': { description: Member updated, content: { application/json: { schema: { $ref: '#/components/schemas/Member' } } } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/ConflictProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+    delete:
+      tags: [members]
+      operationId: removeCollectionMember
+      summary: Remove a member from a collection
+      description: Moderator/admin according to lifecycle. In a regular collection a member with an active contribution cannot be removed.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters:
+        - { $ref: '#/components/parameters/CollectionId' }
+        - { $ref: '#/components/parameters/MemberId' }
+      responses:
+        '204': { description: Member removed }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/ConflictProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /collections/{collectionId}/members/{memberId}/restore:
+    post:
+      tags: [members]
+      operationId: restoreCollectionMember
+      summary: Restore a removed member
+      description: Moderator/admin according to lifecycle. In staged collections previous contributions are included again.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters:
+        - { $ref: '#/components/parameters/CollectionId' }
+        - { $ref: '#/components/parameters/MemberId' }
+      responses:
+        '200': { description: Member restored, content: { application/json: { schema: { $ref: '#/components/schemas/Member' } } } }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/ConflictProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+
+  /collections/{collectionId}/contributions:
+    get:
+      tags: [contributions]
+      operationId: listCollectionContributions
+      summary: List visibility-aware contributions of a collection
+      description: Moderators/admins see all contributions. Members see contributions according to collection visibility settings; own contributions are always visible.
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - { $ref: '#/components/parameters/CollectionId' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ContributionStatus' } }
+        - { name: stageId, in: query, schema: { type: string, format: uuid } }
+        - { name: memberId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Contributions page, content: { application/json: { schema: { $ref: '#/components/schemas/ContributionPage' } } } }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+    post:
+      tags: [contributions]
+      operationId: createContribution
+      summary: Create a contribution
+      description: >-
+        Creates either a participant contribution claim or a contribution mark by moderator/admin.
+        A valid Idempotency-Key is required. When the collection requires a receipt
+        for a participant bank-transfer claim, receiptUploadId is required and must
+        reference a valid unused temporary upload owned by the participant.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters:
+        - { $ref: '#/components/parameters/CollectionId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContributionCreateRequest' }
+      responses:
+        '201': { description: Contribution created, content: { application/json: { schema: { $ref: '#/components/schemas/Contribution' } } } }
+        '200': { description: Existing contribution returned for an idempotent retry, content: { application/json: { schema: { $ref: '#/components/schemas/Contribution' } } } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/ConflictProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /contributions/{contributionId}:
+    get:
+      tags: [contributions]
+      operationId: getContribution
+      summary: Get contribution details
+      description: Includes notes and receipt metadata only when visible to the current user. Inaccessible private resources return 404.
+      security: [ { cookieAuth: [] } ]
+      parameters: [ { $ref: '#/components/parameters/ContributionId' } ]
+      responses:
+        '200': { description: Contribution details, content: { application/json: { schema: { $ref: '#/components/schemas/ContributionDetails' } } } }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /contributions/{contributionId}/confirm:
+    post:
+      tags: [contributions]
+      operationId: confirmContribution
+      summary: Confirm a pending contribution
+      description: Moderator/admin according to collection lifecycle.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/ContributionId' } ]
+      responses:
+        '200': { description: Confirmed contribution, content: { application/json: { schema: { $ref: '#/components/schemas/Contribution' } } } }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/InvalidStateProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /contributions/{contributionId}/reject:
+    post:
+      tags: [contributions]
+      operationId: rejectContribution
+      summary: Reject a pending contribution
+      description: Moderator/admin according to collection lifecycle. A reason can be supplied as a note.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/ContributionId' } ]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContributionRejectRequest' }
+      responses:
+        '200': { description: Rejected contribution, content: { application/json: { schema: { $ref: '#/components/schemas/Contribution' } } } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/InvalidStateProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /contributions/{contributionId}/revoke:
+    post:
+      tags: [contributions]
+      operationId: revokeContribution
+      summary: Revoke a contribution
+      description: A participant can revoke their own pending claim. Moderator/admin can revoke pending or confirmed contributions according to collection lifecycle.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/ContributionId' } ]
+      responses:
+        '200': { description: Revoked contribution, content: { application/json: { schema: { $ref: '#/components/schemas/Contribution' } } } }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/InvalidStateProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+
+  /receipt-uploads:
+    post:
+      tags: [receipts]
+      operationId: createReceiptUpload
+      summary: Upload a temporary receipt file
+      description: >-
+        Multipart upload of one JPG, PNG, HEIC or PDF file up to 10 MiB. The backend
+        validates content type and magic bytes. The returned receiptUploadId is tied
+        to the uploading user, expires after a limited time and can be bound to at
+        most one contribution. No public object URL is returned.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/ReceiptUploadRequest' }
+            encoding:
+              file:
+                contentType: image/jpeg, image/png, image/heic, application/pdf
+      responses:
+        '201': { description: Temporary receipt upload created, content: { application/json: { schema: { $ref: '#/components/schemas/ReceiptUpload' } } } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/CsrfProblem' }
+        '413': { $ref: '#/components/responses/PayloadTooLargeProblem' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaTypeProblem' }
+        '429': { $ref: '#/components/responses/RateLimitedProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /contributions/{contributionId}/receipt:
+    put:
+      tags: [receipts]
+      operationId: replaceContributionReceipt
+      summary: Replace the receipt of a pending contribution
+      description: Author contribution, moderator or admin. Replacement is forbidden after confirmation, rejection or revocation.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/ContributionId' } ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/ReceiptUploadRequest' }
+            encoding:
+              file:
+                contentType: image/jpeg, image/png, image/heic, application/pdf
+      responses:
+        '200': { description: Receipt replaced, content: { application/json: { schema: { $ref: '#/components/schemas/ReceiptMetadata' } } } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '409': { $ref: '#/components/responses/InvalidStateProblem' }
+        '413': { $ref: '#/components/responses/PayloadTooLargeProblem' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaTypeProblem' }
+        '429': { $ref: '#/components/responses/RateLimitedProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+    get:
+      tags: [receipts]
+      operationId: downloadContributionReceipt
+      summary: Download receipt bytes
+      description: Authorized streaming endpoint for the contribution author, moderators and admins. Public object URLs are not used.
+      security: [ { cookieAuth: [] } ]
+      parameters: [ { $ref: '#/components/parameters/ContributionId' } ]
+      responses:
+        '200':
+          description: Receipt bytes
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+              description: Attachment disposition with a safe filename
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/heic: { schema: { type: string, format: binary } }
+            application/pdf: { schema: { type: string, format: binary } }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /contributions/{contributionId}/receipt/metadata:
+    get:
+      tags: [receipts]
+      operationId: getContributionReceiptMetadata
+      summary: Get receipt metadata without file bytes
+      description: Contribution author, moderator or admin only.
+      security: [ { cookieAuth: [] } ]
+      parameters: [ { $ref: '#/components/parameters/ContributionId' } ]
+      responses:
+        '200': { description: Receipt metadata, content: { application/json: { schema: { $ref: '#/components/schemas/ReceiptMetadata' } } } }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+
+  /contributions/{contributionId}/notes:
+    post:
+      tags: [notes]
+      operationId: createContributionNote
+      summary: Add a note to a contribution
+      description: Moderator/admin according to collection lifecycle.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/ContributionId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NoteUpsertRequest' }
+      responses:
+        '201': { description: Note created, content: { application/json: { schema: { $ref: '#/components/schemas/Note' } } } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /notes/{noteId}:
+    patch:
+      tags: [notes]
+      operationId: updateNote
+      summary: Update a note
+      description: Moderator/admin according to collection lifecycle. Previous versions are retained in audit events.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/NoteId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NoteUpsertRequest' }
+      responses:
+        '200': { description: Note updated, content: { application/json: { schema: { $ref: '#/components/schemas/Note' } } } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+    delete:
+      tags: [notes]
+      operationId: deleteNote
+      summary: Soft-delete a note
+      description: Moderator/admin according to collection lifecycle.
+      security: [ { cookieAuth: [], csrfToken: [] } ]
+      parameters: [ { $ref: '#/components/parameters/NoteId' } ]
+      responses:
+        '204': { description: Note deleted }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenOrCsrfProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+
+  /users/me/statistics:
+    get:
+      tags: [statistics]
+      operationId: getMyStatistics
+      summary: Get personal statistics for a date period
+      description: A collection is included when its dates intersect the period. Contributions are included by paymentDate.
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Personal statistics, content: { application/json: { schema: { $ref: '#/components/schemas/MyStatistics' } } } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /collections/{collectionId}/export:
+    get:
+      tags: [statistics]
+      operationId: exportCollection
+      summary: Export collection summary as CSV or XLSX
+      description: Moderator/admin only. This is a Could-priority endpoint and may be implemented after Must-priority functionality.
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - { $ref: '#/components/parameters/CollectionId' }
+        - { name: format, in: query, required: true, schema: { type: string, enum: [csv, xlsx] } }
+      responses:
+        '200':
+          description: Export file
+          content:
+            text/csv: { schema: { type: string } }
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+
+  /audit/events:
+    get:
+      tags: [audit]
+      operationId: listAuditEvents
+      summary: List audit events
+      description: Moderators see collection/member/contribution/note events only; admins see all events.
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: actorUserId, in: query, schema: { type: string, format: uuid } }
+        - { name: eventType, in: query, schema: { type: string } }
+        - { name: collectionId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Audit events page, content: { application/json: { schema: { $ref: '#/components/schemas/AuditEventPage' } } } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+  /collections/{collectionId}/audit/events:
+    get:
+      tags: [audit]
+      operationId: listCollectionAuditEvents
+      summary: List audit events for a collection
+      description: Moderator/admin only.
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - { $ref: '#/components/parameters/CollectionId' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: actorUserId, in: query, schema: { type: string, format: uuid } }
+        - { name: eventType, in: query, schema: { type: string } }
+      responses:
+        '200': { description: Audit events page, content: { application/json: { schema: { $ref: '#/components/schemas/AuditEventPage' } } } }
+        '400': { $ref: '#/components/responses/BadRequestProblem' }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenProblem' }
+        '404': { $ref: '#/components/responses/NotFoundProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
+
 components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: pay_tracker_session
+      description: Opaque server-side session cookie with HttpOnly, Secure and SameSite attributes.
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: CSRF token returned by login, invitation acceptance or GET /auth/session. Required for cookie-authenticated mutations.
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    UserId: { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+    InvitationId: { name: invitationId, in: path, required: true, schema: { type: string, format: uuid } }
+    CollectionId: { name: collectionId, in: path, required: true, schema: { type: string, format: uuid } }
+    StageId: { name: stageId, in: path, required: true, schema: { type: string, format: uuid } }
+    MemberId: { name: memberId, in: path, required: true, schema: { type: string, format: uuid } }
+    ContributionId: { name: contributionId, in: path, required: true, schema: { type: string, format: uuid } }
+    NoteId: { name: noteId, in: path, required: true, schema: { type: string, format: uuid } }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Opaque client-generated key, unique per logical create operation. Retrying with the same key must not create a duplicate contribution.
+      schema: { type: string, minLength: 8, maxLength: 128, pattern: '^[A-Za-z0-9._~-]+$' }
+
+  responses:
+    BadRequestProblem:
+      description: Validation failed. Uses code validation_failed or idempotency_key_required where applicable.
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    UnauthenticatedProblem:
+      description: Missing or invalid session. Uses code unauthenticated.
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    CsrfProblem:
+      description: Missing or invalid CSRF token. Uses code csrf_token_invalid.
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    ForbiddenProblem:
+      description: Authenticated user does not have permission. Uses code forbidden.
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    ForbiddenOrCsrfProblem:
+      description: Forbidden or invalid CSRF token. Uses code forbidden or csrf_token_invalid.
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    NotFoundProblem:
+      description: Resource not found or inaccessible without revealing existence. Uses code not_found.
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    ConflictProblem:
+      description: Domain invariant or current state conflict. Uses code conflict or duplicate_active_contribution where applicable.
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    InvalidStateProblem:
+      description: Invalid lifecycle/status transition. Uses code invalid_state_transition.
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    PayloadTooLargeProblem:
+      description: Request body or receipt exceeds the allowed size. Uses code payload_too_large.
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    UnsupportedMediaTypeProblem:
+      description: Unsupported receipt or request content type. Uses code unsupported_media_type.
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    RateLimitedProblem:
+      description: Too many attempts. Uses code rate_limited.
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    ReadinessProblem:
+      description: API dependencies are unavailable. Uses code readiness_check_failed.
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    InternalProblem:
+      description: Unexpected error without internal details. Uses code internal_error.
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+
   schemas:
-    HealthStatus:
-      type: object
-      required:
-        - status
-      properties:
-        status:
-          type: string
-          enum:
-            - ok
     Problem:
       type: object
-      required:
-        - type
-        - title
-        - status
-        - code
+      required: [type, title, status, code]
       properties:
-        type:
-          type: string
-          format: uri
-        title:
-          type: string
-        status:
-          type: integer
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
         code:
           type: string
-        detail:
+          enum: [validation_failed, unauthenticated, csrf_token_invalid, forbidden, not_found, conflict, duplicate_active_contribution, invalid_state_transition, idempotency_key_required, payload_too_large, unsupported_media_type, rate_limited, readiness_check_failed, internal_error]
+        detail: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field: { type: string }
+              message: { type: string }
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok] }
+    MessageResponse:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+    Uuid: { type: string, format: uuid }
+    Date: { type: string, format: date }
+    DateTime: { type: string, format: date-time }
+    AmountMinor: { type: integer, minimum: 1, description: Amount in kopecks. Floating point amounts are not used. }
+
+    UserRole: { type: string, enum: [user, moderator, admin] }
+    UserStatus: { type: string, enum: [invited, active, deleted] }
+    User:
+      type: object
+      required: [id, displayName, email, role, status, createdAt, deletedAt, deletedByUserId]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        displayName: { type: string, minLength: 1, maxLength: 100 }
+        email: { type: string, format: email, maxLength: 320 }
+        role: { $ref: '#/components/schemas/UserRole' }
+        status: { $ref: '#/components/schemas/UserStatus' }
+        createdAt: { $ref: '#/components/schemas/DateTime' }
+        deletedAt: { type: [string, "null"], format: date-time }
+        deletedByUserId: { type: [string, "null"], format: uuid }
+    UserPage:
+      type: object
+      required: [items, page, pageSize, totalItems]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/User' } }
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        totalItems: { type: integer, minimum: 0 }
+    SessionResponse:
+      type: object
+      required: [user, csrfToken, expiresAt]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        csrfToken: { type: string, minLength: 16, description: Opaque token for X-CSRF-Token. It is not a session credential. }
+        expiresAt: { $ref: '#/components/schemas/DateTime' }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 320 }
+        password: { type: string, minLength: 1, maxLength: 256, format: password }
+    PasswordResetRequest:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email, maxLength: 320 }
+    PasswordResetConfirmRequest:
+      type: object
+      required: [token, newPassword]
+      properties:
+        token: { type: string, minLength: 16, maxLength: 512 }
+        newPassword: { type: string, minLength: 8, maxLength: 256, format: password }
+    PasswordChangeRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string, minLength: 1, maxLength: 256, format: password }
+        newPassword: { type: string, minLength: 8, maxLength: 256, format: password }
+    InvitationAcceptRequest:
+      type: object
+      required: [token, displayName, password]
+      properties:
+        token: { type: string, minLength: 16, maxLength: 512 }
+        displayName: { type: string, minLength: 1, maxLength: 100 }
+        password: { type: string, minLength: 8, maxLength: 256, format: password }
+    MyProfileUpdateRequest:
+      type: object
+      required: [displayName]
+      properties:
+        displayName: { type: string, minLength: 1, maxLength: 100 }
+    AdminUserProfileUpdateRequest:
+      type: object
+      minProperties: 1
+      properties:
+        displayName: { type: string, minLength: 1, maxLength: 100 }
+        email: { type: string, format: email, maxLength: 320 }
+    UserRoleUpdateRequest:
+      type: object
+      required: [role]
+      properties:
+        role: { $ref: '#/components/schemas/UserRole' }
+
+    InvitationStatus: { type: string, enum: [active, used, revoked, expired] }
+    Invitation:
+      type: object
+      required: [id, email, displayName, status, createdAt, expiresAt, lastSentAt, usedAt, revokedAt]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        email: { type: string, format: email, maxLength: 320 }
+        displayName: { type: [string, "null"], minLength: 1, maxLength: 100 }
+        status: { $ref: '#/components/schemas/InvitationStatus' }
+        createdAt: { $ref: '#/components/schemas/DateTime' }
+        expiresAt: { $ref: '#/components/schemas/DateTime' }
+        lastSentAt: { type: [string, "null"], format: date-time }
+        usedAt: { type: [string, "null"], format: date-time }
+        revokedAt: { type: [string, "null"], format: date-time }
+    InvitationCreateRequest:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email, maxLength: 320 }
+        displayName: { type: string, minLength: 1, maxLength: 100 }
+    InvitationPage:
+      type: object
+      required: [items, page, pageSize, totalItems]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Invitation' } }
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        totalItems: { type: integer, minimum: 0 }
+
+    CollectionType: { type: string, enum: [regular, staged] }
+    CollectionAmountType: { type: string, enum: [fixed, free] }
+    PaymentMethod: { type: string, enum: [bank_transfer, cash] }
+    CollectionAccess: { type: string, enum: [open, closed] }
+    CollectionStatus: { type: string, enum: [draft, active, completed, cancelled] }
+    ContributionStatus: { type: string, enum: [pending, confirmed, rejected, revoked] }
+    VisibilitySettings:
+      type: object
+      required: [members, amounts, comments]
+      properties:
+        members: { type: boolean }
+        amounts: { type: boolean }
+        comments: { type: boolean }
+    Collection:
+      type: object
+      required: [id, title, goal, description, startDate, endDate, type, amountType, fixedAmountMinor, paymentMethods, requireReceipt, access, visibility, status, authorUserId, memberCount, createdAt, updatedAt, completedAt, cancelledAt]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        goal: { type: string, minLength: 1, maxLength: 500 }
+        description: { type: string, maxLength: 10000 }
+        startDate: { $ref: '#/components/schemas/Date' }
+        endDate: { $ref: '#/components/schemas/Date' }
+        type: { $ref: '#/components/schemas/CollectionType' }
+        amountType: { $ref: '#/components/schemas/CollectionAmountType' }
+        fixedAmountMinor: { type: [integer, "null"], minimum: 1, description: Required for fixed regular collections; absent or null otherwise. }
+        paymentMethods:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/PaymentMethod' }
+        requireReceipt: { type: boolean }
+        access: { $ref: '#/components/schemas/CollectionAccess' }
+        visibility: { $ref: '#/components/schemas/VisibilitySettings' }
+        status: { $ref: '#/components/schemas/CollectionStatus' }
+        authorUserId: { $ref: '#/components/schemas/Uuid' }
+        memberCount: { type: integer, minimum: 0 }
+        createdAt: { $ref: '#/components/schemas/DateTime' }
+        updatedAt: { $ref: '#/components/schemas/DateTime' }
+        completedAt: { type: [string, "null"], format: date-time }
+        cancelledAt: { type: [string, "null"], format: date-time }
+    CollectionDetails:
+      allOf:
+        - $ref: '#/components/schemas/Collection'
+        - type: object
+          properties:
+            stages:
+              type: array
+              items: { $ref: '#/components/schemas/Stage' }
+            members:
+              type: array
+              description: Present only when the current user may see member details.
+              items: { $ref: '#/components/schemas/Member' }
+            totals: { $ref: '#/components/schemas/CollectionTotals' }
+            pendingContributions:
+              type: array
+              description: Present to moderators/admins only.
+              items: { $ref: '#/components/schemas/Contribution' }
+    CollectionPage:
+      type: object
+      required: [items, page, pageSize, totalItems]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Collection' } }
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        totalItems: { type: integer, minimum: 0 }
+    CollectionCreateRequest:
+      type: object
+      required: [title, goal, description, startDate, endDate, type, amountType, paymentMethods]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        goal: { type: string, minLength: 1, maxLength: 500 }
+        description: { type: string, maxLength: 10000 }
+        startDate: { $ref: '#/components/schemas/Date' }
+        endDate: { $ref: '#/components/schemas/Date' }
+        type: { $ref: '#/components/schemas/CollectionType', default: regular }
+        amountType: { $ref: '#/components/schemas/CollectionAmountType', default: fixed }
+        fixedAmountMinor: { type: integer, minimum: 1, description: Required for fixed regular collections. For staged fixed collections amounts are set per stage. }
+        paymentMethods:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/PaymentMethod' }
+          default: [bank_transfer]
+        requireReceipt: { type: boolean, default: true }
+        access: { $ref: '#/components/schemas/CollectionAccess', default: closed }
+        visibility:
+          allOf:
+            - $ref: '#/components/schemas/VisibilitySettings'
+            - type: object
+              default: { members: true, amounts: true, comments: true }
+        stages:
+          type: array
+          minItems: 2
+          description: Required when type is staged. Must be contiguous, non-overlapping and end on collection endDate.
+          items: { $ref: '#/components/schemas/StageInput' }
+        memberUserIds:
+          type: array
+          uniqueItems: true
+          description: Defaults to all active users when omitted.
+          items: { $ref: '#/components/schemas/Uuid' }
+    CollectionUpdateRequest:
+      type: object
+      minProperties: 1
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        goal: { type: string, minLength: 1, maxLength: 500 }
+        description: { type: string, maxLength: 10000 }
+        endDate: { $ref: '#/components/schemas/Date' }
+        paymentMethods:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/PaymentMethod' }
+        requireReceipt: { type: boolean }
+        access: { $ref: '#/components/schemas/CollectionAccess' }
+        visibility: { $ref: '#/components/schemas/VisibilitySettings' }
+        type: { $ref: '#/components/schemas/CollectionType' }
+        amountType: { $ref: '#/components/schemas/CollectionAmountType' }
+        fixedAmountMinor: { type: integer, minimum: 1 }
+        startDate: { $ref: '#/components/schemas/Date' }
+      description: Fields locked after collection start are validated server-side according to lifecycle rules.
+    StageInput:
+      type: object
+      required: [endDate]
+      properties:
+        endDate: { $ref: '#/components/schemas/Date' }
+        fixedAmountMinor: { type: integer, minimum: 1 }
+    Stage:
+      type: object
+      required: [id, collectionId, sequence, startDate, endDate, fixedAmountMinor, deletedAt]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        collectionId: { $ref: '#/components/schemas/Uuid' }
+        sequence: { type: integer, minimum: 1 }
+        startDate: { $ref: '#/components/schemas/Date' }
+        endDate: { $ref: '#/components/schemas/Date' }
+        fixedAmountMinor: { type: [integer, "null"], minimum: 1 }
+        deletedAt: { type: [string, "null"], format: date-time }
+    StageUpsertRequest:
+      type: object
+      required: [endDate]
+      properties:
+        endDate: { $ref: '#/components/schemas/Date' }
+        fixedAmountMinor: { type: integer, minimum: 1 }
+    StagePreviewRequest:
+      type: object
+      required: [frequency]
+      properties:
+        frequency: { type: string, enum: [weekly, monthly] }
+        fixedAmountMinor: { type: integer, minimum: 1 }
+    StagePreviewResponse:
+      type: object
+      required: [stages]
+      properties:
+        stages: { type: array, items: { $ref: '#/components/schemas/StageInput' } }
+    CollectionTotals:
+      type: object
+      properties:
+        confirmedAmountMinor: { type: integer, minimum: 0 }
+        pendingAmountMinor: { type: integer, minimum: 0 }
+        paidMemberCount: { type: integer, minimum: 0 }
+        unpaidMemberCount: { type: integer, minimum: 0 }
+        stages:
+          type: array
+          items:
+            type: object
+            properties:
+              stageId: { $ref: '#/components/schemas/Uuid' }
+              confirmedAmountMinor: { type: integer, minimum: 0 }
+              pendingAmountMinor: { type: integer, minimum: 0 }
+              paidMemberCount: { type: integer, minimum: 0 }
+              unpaidMemberCount: { type: integer, minimum: 0 }
+
+    MemberStatus: { type: string, enum: [active, removed] }
+    Member:
+      type: object
+      required: [id, collectionId, user, status, startStageId, createdAt, removedAt, removedByUserId]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        collectionId: { $ref: '#/components/schemas/Uuid' }
+        user: { $ref: '#/components/schemas/User' }
+        status: { $ref: '#/components/schemas/MemberStatus' }
+        startStageId: { type: [string, "null"], format: uuid }
+        createdAt: { $ref: '#/components/schemas/DateTime' }
+        removedAt: { type: [string, "null"], format: date-time }
+        removedByUserId: { type: [string, "null"], format: uuid }
+    MemberCreateRequest:
+      type: object
+      required: [userId]
+      properties:
+        userId: { $ref: '#/components/schemas/Uuid' }
+        startStageId: { $ref: '#/components/schemas/Uuid' }
+    MemberUpdateRequest:
+      type: object
+      required: [startStageId]
+      properties:
+        startStageId: { $ref: '#/components/schemas/Uuid' }
+    MemberPage:
+      type: object
+      required: [items, page, pageSize, totalItems]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Member' } }
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        totalItems: { type: integer, minimum: 0 }
+
+    Contribution:
+      type: object
+      required: [id, collectionId, stageId, memberId, userId, amountMinor, paymentMethod, paymentDate, status, receipt, createdAt, createdByUserId, statusChangedAt, statusChangedByUserId]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        collectionId: { $ref: '#/components/schemas/Uuid' }
+        stageId: { type: [string, "null"], format: uuid }
+        memberId: { $ref: '#/components/schemas/Uuid' }
+        userId: { $ref: '#/components/schemas/Uuid' }
+        amountMinor: { $ref: '#/components/schemas/AmountMinor' }
+        paymentMethod: { $ref: '#/components/schemas/PaymentMethod' }
+        paymentDate: { $ref: '#/components/schemas/Date' }
+        status: { $ref: '#/components/schemas/ContributionStatus' }
+        receipt:
+          anyOf:
+            - $ref: '#/components/schemas/ReceiptMetadata'
+            - type: 'null'
+        createdAt: { $ref: '#/components/schemas/DateTime' }
+        createdByUserId: { $ref: '#/components/schemas/Uuid' }
+        statusChangedAt: { type: [string, "null"], format: date-time }
+        statusChangedByUserId: { type: [string, "null"], format: uuid }
+    ContributionDetails:
+      allOf:
+        - $ref: '#/components/schemas/Contribution'
+        - type: object
+          properties:
+            notes:
+              type: array
+              items: { $ref: '#/components/schemas/Note' }
+    ContributionCreateRequest:
+      type: object
+      required: [paymentMethod, paymentDate]
+      properties:
+        memberId:
+          $ref: '#/components/schemas/Uuid'
+          description: Required when moderator/admin creates a contribution for another participant. Omit for a participant's own claim.
+        stageId:
+          $ref: '#/components/schemas/Uuid'
+          description: Required for staged collections; forbidden for regular collections. Future stages cannot be paid.
+        amountMinor:
+          $ref: '#/components/schemas/AmountMinor'
+          description: Required when collection amount type is free; forbidden when fixed.
+        paymentMethod: { $ref: '#/components/schemas/PaymentMethod' }
+        paymentDate:
+          $ref: '#/components/schemas/Date'
+          description: Must not be later than the server's current UTC calendar date.
+        receiptUploadId:
+          $ref: '#/components/schemas/Uuid'
+          description: Required when receipt is required for a participant bank-transfer claim. Must reference a valid unused temporary upload owned by the participant.
+    ContributionRejectRequest:
+      type: object
+      properties:
+        reason: { type: string, maxLength: 2000, description: Optional reason stored as a note. }
+    ContributionPage:
+      type: object
+      required: [items, page, pageSize, totalItems]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Contribution' } }
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        totalItems: { type: integer, minimum: 0 }
+
+    ReceiptContentType: { type: string, enum: [image/jpeg, image/png, image/heic, application/pdf] }
+    ReceiptUploadRequest:
+      type: object
+      required: [file]
+      properties:
+        file:
           type: string
+          format: binary
+          description: JPG, PNG, HEIC or PDF, maximum 10 MiB. MIME and magic bytes are validated.
+    ReceiptUpload:
+      type: object
+      required: [receiptUploadId, fileName, sizeBytes, contentType, expiresAt]
+      properties:
+        receiptUploadId: { $ref: '#/components/schemas/Uuid' }
+        fileName: { type: string, minLength: 1, maxLength: 255 }
+        sizeBytes: { type: integer, minimum: 1, maximum: 10485760 }
+        contentType: { $ref: '#/components/schemas/ReceiptContentType' }
+        expiresAt: { $ref: '#/components/schemas/DateTime' }
+    ReceiptMetadata:
+      type: object
+      required: [id, fileName, sizeBytes, contentType, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        fileName: { type: string, minLength: 1, maxLength: 255 }
+        sizeBytes: { type: integer, minimum: 1, maximum: 10485760 }
+        contentType: { $ref: '#/components/schemas/ReceiptContentType' }
+        createdAt: { $ref: '#/components/schemas/DateTime' }
+
+    Note:
+      type: object
+      required: [id, contributionId, body, authorUserId, createdAt, updatedAt, deletedAt]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        contributionId: { $ref: '#/components/schemas/Uuid' }
+        body: { type: string, minLength: 1, maxLength: 2000 }
+        authorUserId: { $ref: '#/components/schemas/Uuid' }
+        createdAt: { $ref: '#/components/schemas/DateTime' }
+        updatedAt: { $ref: '#/components/schemas/DateTime' }
+        deletedAt: { type: [string, "null"], format: date-time }
+    NoteUpsertRequest:
+      type: object
+      required: [body]
+      properties:
+        body: { type: string, minLength: 1, maxLength: 2000 }
+
+    MyStatistics:
+      type: object
+      required: [from, to, totalConfirmedAmountMinor, collections]
+      properties:
+        from: { $ref: '#/components/schemas/Date' }
+        to: { $ref: '#/components/schemas/Date' }
+        totalConfirmedAmountMinor: { type: integer, minimum: 0 }
+        collections:
+          type: array
+          items:
+            type: object
+            required: [collectionId, title, startDate, endDate, contributions, unpaid]
+            properties:
+              collectionId: { $ref: '#/components/schemas/Uuid' }
+              title: { type: string }
+              startDate: { $ref: '#/components/schemas/Date' }
+              endDate: { $ref: '#/components/schemas/Date' }
+              contributions:
+                type: array
+                items: { $ref: '#/components/schemas/Contribution' }
+              unpaid:
+                type: array
+                items:
+                  type: object
+                  required: [dueDate]
+                  properties:
+                    stageId: { type: [string, "null"], format: uuid }
+                    dueDate: { $ref: '#/components/schemas/Date' }
+                    amountMinor: { type: [integer, "null"], minimum: 1 }
+
+    AuditActorType: { type: string, enum: [user, system] }
+    AuditObjectType: { type: string, enum: [user, session, invitation, collection, stage, member, contribution, receipt, note] }
+    AuditEvent:
+      type: object
+      required: [id, occurredAt, actorType, actorUserId, eventType, objectType, objectId, collectionId, before, after, ipAddress, userAgent]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        occurredAt: { $ref: '#/components/schemas/DateTime' }
+        actorType: { $ref: '#/components/schemas/AuditActorType' }
+        actorUserId: { type: [string, "null"], format: uuid }
+        eventType: { type: string, minLength: 1, maxLength: 100 }
+        objectType: { $ref: '#/components/schemas/AuditObjectType' }
+        objectId: { $ref: '#/components/schemas/Uuid' }
+        collectionId: { type: [string, "null"], format: uuid }
+        before: { type: [object, "null"], additionalProperties: true }
+        after: { type: [object, "null"], additionalProperties: true }
+        ipAddress: { type: [string, "null"] }
+        userAgent: { type: [string, "null"] }
+    AuditEventPage:
+      type: object
+      required: [items, page, pageSize, totalItems]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AuditEvent' } }
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        totalItems: { type: integer, minimum: 0 }

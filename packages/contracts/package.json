@@ -2,5 +2,15 @@
   "name": "@pay-tracker/contracts",
   "version": "0.0.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "@redocly/cli": "2.82.0",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "validate": "redocly lint openapi.yaml --config redocly.yaml",
+    "generate": "openapi-typescript openapi.yaml -o generated/openapi-types.ts",
+    "typecheck": "pnpm run generate && tsc -p tsconfig.json --noEmit"
+  }
 }
