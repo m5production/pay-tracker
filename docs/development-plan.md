@@ -1,0 +1,507 @@
+# План разработки backend Pay Tracker
+
+Документ является рабочим планом реализации backend и серверной части платформы Pay Tracker 1.0. Он составлен по [глоссарию](glossary.md), [бизнес-требованиям](requirements/00-overview.md), архитектурным правилам `AGENTS.md` и текущему состоянию репозитория.
+
+Текущее состояние репозитория: создан только каркас monorepo, приложения `apps/api` и `apps/web` ещё не реализованы, `packages/contracts/openapi.yaml` содержит только health-endpoints.
+
+## 1. Принципы выполнения
+
+1. **Contract first.** Сначала изменяется `packages/contracts/openapi.yaml`, затем backend. Frontend позже использует только производные типы/клиент из контракта.
+2. **M-приоритет раньше S/C.** Все требования с приоритетом Must обязательны для завершения версии 1.0. Should включаются в основной план, если они не меняют архитектуру. Could переносится в конец или в post-1.0.
+3. **Авторизация только на сервере.** Любой endpoint сначала проверяет аутентификацию и централизованную политику доступа, затем выполняет use case.
+4. **Атомарность.** Бизнес-изменение и запись audit log сохраняются в одной транзакции PostgreSQL. Письма и другие внешние side effects публикуются через transactional outbox.
+5. **Никаких доменных додумок.** Если требование отсутствует, неоднозначно или противоречиво, реализация блокируется до решения пользователя. Технические решения фиксируются в этом документе или в ADR.
+6. **Проверяемость.** Каждый этап завершается только после выполнения критериев приёмки и команд проверки.
+
+## 2. Контроль выполнения
+
+### 2.1. Статусы
+
+| Статус | Значение |
+|---|---|
+| `не начат` | Работы по этапу не выполняются |
+| `в работе` | Этап активно реализуется |
+| `заблокирован` | Есть вопрос или зависимость, мешающая продолжать |
+| `на проверке` | Код/контракт готовы, выполняется приёмка |
+| `выполнен` | Все критерии этапа выполнены, проверки зелёные |
+
+### 2.2. Ритм контроля
+
+После каждого этапа фиксируется короткий отчёт:
+
+- что реализовано;
+- какие требования закрыты по ID;
+- какие проверки запущены и их результат;
+- какие отклонения от плана появились;
+- какие вопросы или риски переносятся дальше.
+
+Статус этапа меняется на `выполнен` только при выполнении всех пунктов раздела «Контроль завершения».
+
+### 2.3. Минимальный набор проверок после изменений
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm --filter @pay-tracker/api test
+pnpm --filter @pay-tracker/api build
+```
+
+Для изменений схемы БД дополнительно:
+
+```bash
+pnpm --filter @pay-tracker/api prisma:validate
+pnpm --filter @pay-tracker/api migrate:dev
+pnpm --filter @pay-tracker/api test:integration
+```
+
+Для изменений контракта дополнительно:
+
+```bash
+pnpm --filter @pay-tracker/contracts validate
+pnpm --filter @pay-tracker/contracts generate
+```
+
+Точные имена скриптов добавляются в `package.json` на этапе bootstrap; после этого этот раздел синхронизируется с реальными командами.
+
+## 3. Подтверждённые решения для реализации домена
+
+Эти решения зафиксированы после обсуждения и являются обязательными для реализации. Изменения в требованиях отражены в `docs/requirements/`.
+
+| ID | Вопрос | Принятое решение | Статус |
+|---|---|---|---|
+| D-01 | Как создаётся первый администратор, если регистрация только по приглашению? | Одноразовый seed/CLI-скрипт с параметрами из переменных окружения; после создания первого активного admin скрипт становится no-op | принято |
+| D-02 | Точный срок действия invitation | 7 дней | принято |
+| D-03 | Срок жизни серверной сессии и наличие “remember me” | Сессия завершается после 12 часов неактивности и продлевается при активности; отдельный режим “remember me” отсутствует | принято |
+| D-04 | Как определяется максимально допустимая `paymentDate`? | Backend использует только серверное текущее время UTC; `paymentDate` не может быть позже текущей calendar date UTC. Требование BR-PAY-11 обновлено соответственно | принято |
+| D-05 | Способ загрузки receipt | В 1.0 multipart upload через backend endpoint; backend проверяет права, размер, MIME и magic bytes, затем сохраняет объект в S3. Скачивание только через авторизованный backend endpoint | принято |
+| D-06 | Как хранятся роли? | У пользователя всегда ровно одна роль `user`, `moderator` или `admin`. Администратор переназначает роль одним из трёх значений; отдельного «снятия роли» нет. Права остаются накопительными: `admin` включает права `moderator` и `user`, `moderator` включает права `user` | принято |
+
+Открытые вопросы из `docs/issues-and-proposals.md` отсутствуют; перечисленные выше архитектурные пробелы закрыты. Если одно из решений пересматривается, сначала обновляются требования и этот план, затем код.
+
+## 4. Дорожная карта
+
+| Этап | Название | Статус | Основной результат |
+|---:|---|---|---|
+| 0 | Scope baseline и технические решения | в работе | Подтверждённый scope, endpoint inventory, решения D-01…D-06 |
+| 1 | Backend bootstrap и локальная инфраструктура | не начат | Запускаемый NestJS/Fastify API, worker entrypoint, тестовая инфраструктура |
+| 2 | Полный OpenAPI contract v1 | не начат | Согласованный контракт всех серверных endpoints |
+| 3 | Схема PostgreSQL, Prisma, миграции, audit/outbox foundation | не начат | Миграции, доменные ограничения целостности, append-only audit |
+| 4 | Аутентификация, сессии, пользователи, приглашения и письма | не начат | Рабочий invitation-only вход и администрирование пользователей |
+| 5 | Сборы и этапы | не начат | CRUD/жизненный цикл collection и stage с доменными ограничениями |
+| 6 | Участники сборов | не начат | Управление member, исключение/возврат, первый этап участия |
+| 7 | Contributions и receipts | не начат | Отметки об оплате, статусные переходы, загрузка/выдача receipt |
+| 8 | Notes и visibility-aware collection page | не начат | Комментарии, список участников и итоги согласно настройкам видимости |
+| 9 | Личная статистика и фоновые jobs | не начат | Статистика пользователя, автоматическое завершение сборов |
+| 10 | Security hardening, production readiness и приёмка | не начат | Hardening, Docker image, deploy integration, regression-проверка |
+| 11 | Интеграция frontend | не начат | Web SPA работает только через реализованный контракт |
+
+## 5. Детализация этапов
+
+### Этап 0. Scope baseline и технические решения
+
+**Цель:** исключить реализацию неподтверждённой доменной логики.
+
+Задачи:
+
+- [ ] Составить endpoint inventory по доменам: auth, users, collections, stages, members, contributions, receipts, notes, statistics, audit, health.
+- [ ] Сопоставить каждый Must-требование хотя бы одному endpoint, domain service, constraint или background job.
+- [x] Подтвердить решения D-01…D-06.
+- [ ] Зафиксировать соглашения API: пагинация, сортировка, фильтры, идемпотентность, CSRF, формат ошибок RFC 9457, naming полей.
+- [ ] Определить формат локального окружения: PostgreSQL, MinIO, Mailpit только для local dev; production managed PostgreSQL/S3/SMTP не дублировать в compose.
+
+Контроль завершения:
+
+- [ ] Нет Must-требований без ответственного этапа реализации.
+- [ ] Нет противоречий с glossary и статусами `draft/active/completed/cancelled`, `pending/confirmed/rejected/revoked`.
+- [x] Пользователь подтвердил все блокирующие решения D-xx.
+- [ ] Изменения, если они вносились в документацию, проходят `pnpm lint`.
+
+---
+
+### Этап 1. Backend bootstrap и локальная инфраструктура
+
+**Цель:** получить минимально запускаемый backend без доменной логики.
+
+Задачи:
+
+- [ ] Создать `apps/api` на NestJS 12 + Fastify 5 + TypeScript strict mode.
+- [ ] Закрепить точные версии зависимостей в `apps/api/package.json`; не устанавливать backend-зависимости в root.
+- [ ] Добавить entrypoints `main.ts` для HTTP API и `worker.ts` для background worker из одного Docker image.
+- [ ] Настроить конфигурацию через environment variables с валидацией схемы на старте.
+- [ ] Реализовать `/api/v1/health/live` и `/api/v1/health/ready` в соответствии с текущим OpenAPI.
+- [ ] Добавить единый RFC 9457 error filter без утечки stack trace, SQL и секретов.
+- [ ] Добавить structured logging с request id и redaction секретов/паролей/токенов/cookies.
+- [ ] Настроить CORS только для разрешённого `WEB_ORIGIN`.
+- [ ] Добавить базовые security headers и body size limit для uploads.
+- [ ] Добавить unit/integration test setup и npm scripts: `dev`, `build`, `test`, `test:integration`, `typecheck`.
+- [ ] Добавить `docker-compose.dev.yml` или аналогичный local-only compose для PostgreSQL, MinIO и Mailpit, не изменяя production compose.
+- [ ] Добавить Dockerfile backend с production build и отдельной командой worker.
+
+Контроль завершения:
+
+- [ ] `pnpm --filter @pay-tracker/api build` успешно.
+- [ ] `pnpm --filter @pay-tracker/api test` успешно.
+- [ ] `pnpm lint` и `pnpm typecheck` успешны.
+- [ ] `GET /api/v1/health/live` возвращает контрактный ответ.
+- [ ] `GET /api/v1/health/ready` корректно возвращает `503` без доступной БД и `200` с доступной БД.
+- [ ] В логах не выводятся cookies, пароли, токены и секреты.
+
+---
+
+### Этап 2. Полный OpenAPI contract v1
+
+**Цель:** зафиксировать серверный API до реализации бизнес-логики.
+
+Задачи:
+
+- [ ] Добавить security schemes: opaque session cookie и CSRF header/token для mutations.
+- [ ] Добавить общие schema components: `Problem`, пагинация, `User`, `Collection`, `Stage`, `Member`, `Contribution`, `Receipt`, `Note`, `AuditEvent`, enums.
+- [ ] Описать endpoints auth: login, logout, current session/profile, password reset request/confirm, password change.
+- [ ] Описать admin endpoints users/invitations/roles/delete/restore.
+- [ ] Описать endpoints collections/stages/members/contributions/receipts/notes/statistics/audit.
+- [ ] Явно описать идемпотентность создания contribution через `Idempotency-Key` или эквивалент.
+- [ ] Явно описать ограничения receipt upload: JPG/PNG/HEIC/PDF, максимум 10 МБ, один файл на contribution.
+- [ ] Описать machine-readable error codes для validation, authorization, conflict, not found, rate limiting, invalid state transition.
+- [ ] Описать семантику `404` для недоступных private resources, чтобы не раскрывать их существование.
+- [ ] Добавить генерацию TypeScript types/client для будущего frontend и compile-check сгенерированного кода.
+- [ ] Проверить соответствие naming терминам: только `collection`, `member`, `contribution`, `note`, `receipt`.
+
+Контроль завершения:
+
+- [ ] OpenAPI проходит validate/lint без ошибок.
+- [ ] Нет floating-point money; все суммы — `amountMinor` integer.
+- [ ] Нет ручного дублирования API types в backend/frontend там, где типы можно вывести из контракта.
+- [ ] Каждый endpoint содержит security requirements и описание ролевых ограничений.
+- [ ] Пользователь или maintainer подтвердил контракт как baseline v1.
+
+---
+
+### Этап 3. PostgreSQL schema, Prisma, миграции, audit/outbox foundation
+
+**Цель:** создать надёжную модель данных, которая сама защищает ключевые инварианты.
+
+Задачи:
+
+- [ ] Подключить Prisma 7 и настроить миграции.
+- [ ] Спроектировать таблицы для users с одной enum-ролью, sessions, invitations, password reset tokens.
+- [ ] Спроектировать таблицы collections, stages, collection members, contributions, receipts, notes.
+- [ ] Спроектировать append-only audit log с actor, event type, object type/id, collection id, before/after payload, IP и User-Agent для auth-событий.
+- [ ] Спроектировать transactional outbox для email и background events.
+- [ ] Добавить soft delete поля там, где это требуется для users/members/contributions/notes; collections физически не удаляются.
+- [ ] Хранить money только в integer minor units с check constraint `amountMinor > 0` там, где сумма обязательна.
+- [ ] Хранить calendar dates как `date`, timestamps как `timestamptz` UTC.
+- [ ] Добавить уникальность e-mail без учёта регистра на уровне БД.
+- [ ] Хранить только hashes паролей, invitation tokens и reset tokens.
+- [ ] Добавить partial unique index, гарантирующий максимум один active contribution (`pending`/`confirmed`) на member для обычного сбора и на member+stage для staged collection.
+- [ ] Добавить необходимые indexes для списков сборов, участников, взносов, audit фильтров и statistics.
+- [ ] Реализовать Prisma transaction helper/unit of work, через который application services записывают бизнес-изменение и audit event атомарно.
+- [ ] Реализовать защиту audit log от update/delete на уровне приложения и, где возможно, database trigger/privileges.
+- [ ] Добавить controlled seed/bootstrap first admin по D-01.
+
+Контроль завершения:
+
+- [ ] Миграции применяются на пустую БД и повторно проверяются на копии с данными.
+- [ ] Нарушение partial unique contribution index невозможно даже при параллельных insert.
+- [ ] Нельзя записать отрицательную или нулевую обязательную сумму.
+- [ ] Audit event создаётся в той же транзакции; rollback бизнес-изменения откатывает и audit.
+- [ ] Integration tests доказывают работу constraints и транзакций.
+- [ ] Prisma schema проходит validate/format, миграции не требуют ручных правок после `migrate dev` без необходимости.
+
+---
+
+### Этап 4. Аутентификация, сессии, пользователи, приглашения и письма
+
+**Цель:** реализовать invitation-only доступ и администрирование учётных записей.
+
+Задачи:
+
+- [ ] Реализовать opaque server-side session cookies: `HttpOnly`, `Secure`, `SameSite`, rotation/expiry по D-03.
+- [ ] Реализовать CSRF protection для cookie-based mutations.
+- [ ] Реализовать Argon2id hashing паролей и constant-time сравнение/verification через используемую библиотеку.
+- [ ] Реализовать login/logout/current user endpoints.
+- [ ] Реализовать блокировку входа после 5 неудачных попыток подряд на 15 минут по BR-AUTH-10.
+- [ ] Реализовать invitation create/resend/revoke/accept flow с одноразовыми hashed tokens.
+- [ ] Реализовать reset password request/confirm; одинаковый ответ для существующего и несуществующего e-mail.
+- [ ] После успешного reset password завершать все активные сессии пользователя.
+- [ ] Реализовать change password в профиле с проверкой текущего пароля.
+- [ ] Реализовать user profile/admin list/detail, переназначение роли `user`/`moderator`/`admin`, soft delete/restore.
+- [ ] Запретить удаление последнего администратора и переназначение его роли на `user` или `moderator`.
+- [ ] Запретить вход/reset/invitation acceptance для deleted user.
+- [ ] Реализовать SMTP adapter и email outbox worker: письма не отправляются внутри бизнес-транзакции напрямую.
+- [ ] Писать auth/user события в audit log, включая IP и User-Agent, без токенов и секретов.
+
+Контроль завершения по требованиям: BR-AUTH-01…11, BR-USR-01…07, NFR-SEC-01…03, BR-AUD-01…05 для групп auth/users.
+
+Проверки:
+
+- [ ] E2E: admin создаёт приглашение, пользователь активирует учётную запись, входит и выходит.
+- [ ] E2E: повторная отправка приглашения инвалидирует предыдущую ссылку.
+- [ ] E2E: reset password инвалидирует старые сессии.
+- [ ] E2E: deleted user не может войти/сбросить пароль/принять приглашение.
+- [ ] Security tests: mutation без CSRF отклоняется; cookie нельзя прочитать из JS по contract flags.
+- [ ] В audit/log/API responses отсутствуют пароли, hashes, tokens и secrets.
+
+---
+
+### Этап 5. Сборы и этапы
+
+**Цель:** реализовать жизненный цикл и редактирование collection/stage.
+
+Задачи:
+
+- [ ] Реализовать создание draft collection с параметрами по умолчанию.
+- [ ] Реализовать update collection с проверкой редактируемости полей до/с даты начала.
+- [ ] Реализовать publish draft с проверкой `startDate >= current UTC date`.
+- [ ] Реализовать cancel из draft/active и complete досрочно.
+- [ ] Реализовать automatic completion job как доменный переход, но сам scheduler подключается на этапе 9.
+- [ ] Реализовать staged collection: минимум 2 этапа, непрерывность этапов, границы дат, суммы по этапам.
+- [ ] Реализовать генератор предлагаемой разбивки на этапы weekly/monthly (BR-STG-04) как Should-функцию.
+- [ ] Реализовать conditional state transitions: нельзя опубликовать/завершить/отменить по устаревшему статусу после concurrent update.
+- [ ] Централизовать policy: moderator изменяет только draft/active; admin — любой статус.
+- [ ] Для недоступных private/draft resources возвращать `404` там, где нельзя раскрывать существование.
+- [ ] Писать все изменения collection/stage в audit log с before/after полей.
+
+Контроль завершения по требованиям: BR-COL-01…14, BR-STG-01…06 частично, BR-AUD для группы collections.
+
+Проверки:
+
+- [ ] Unit tests таблицы редактируемости параметров.
+- [ ] Integration tests переходов статусов и concurrent conditional updates.
+- [ ] Integration tests непрерывности/непересечения этапов.
+- [ ] E2E: create draft → edit → publish → complete/cancel.
+- [ ] Нельзя изменить locked parameters после startDate даже admin.
+
+---
+
+### Этап 6. Участники сборов
+
+**Цель:** реализовать состав участников и правила исключения/возврата.
+
+Задачи:
+
+- [ ] При создании collection добавлять всех активных пользователей по умолчанию.
+- [ ] Реализовать add/remove/restore member endpoints.
+- [ ] Запретить пользователю самостоятельно присоединяться или выходить из сбора.
+- [ ] Запретить добавление deleted user в новые сборы.
+- [ ] Реализовать запрет исключения из one-time collection при active contribution с объяснением причины.
+- [ ] Реализовать исключение из staged collection без удаления contributions и с сохранением доступа former member.
+- [ ] Реализовать возврат исключённого участника и повторный учёт прежних взносов в staged collection.
+- [ ] Реализовать `startStage` для staged collection: дефолт при создании/добавлении, изменение и запрет переноса позже этапа с active contribution.
+- [ ] Учесть former member visibility для BR-MBR-06/07 в authorization policy.
+- [ ] Писать события add/remove/restore/startStage change/refused removal в audit log.
+
+Контроль завершения по требованиям: BR-MBR-01…13.
+
+Проверки:
+
+- [ ] E2E: создание сбора автоматически включает активных пользователей.
+- [ ] E2E: нельзя удалить участника обычного сбора с active contribution; после reject/revoke можно.
+- [ ] E2E: former member staged collection сохраняет доступ и видит только допустимые данные.
+- [ ] E2E: нельзя поставить contribution для removed member.
+- [ ] Integration tests BR-MBR-11…13 по `startStage`.
+
+---
+
+### Этап 7. Contributions и receipts
+
+**Цель:** реализовать отметки об оплате, их статусную модель и безопасное хранение receipt.
+
+Задачи:
+
+- [ ] Реализовать create contribution участником для cashless payment со статусом `pending`.
+- [ ] Реализовать create contribution moderator/admin для любого разрешённого payment method со статусом `confirmed`.
+- [ ] Реализовать validate payment method: cash отмечают только moderator/admin; cashless доступен участнику только если разрешён.
+- [ ] Реализовать fixed/free amount logic: fixed сумма берётся из collection/stage; free сумма вводится и должна быть больше нуля.
+- [ ] Реализовать validate paymentDate по D-04: не позже текущей calendar date UTC на сервере; backend не принимает текущее время или часовой пояс клиента для этой проверки.
+- [ ] Запретить contributions до collection startDate, после endDate для participant/moderator и вне active collection, кроме прав admin по BR-PAY-12.
+- [ ] Запретить оплату future stage; разрешить текущий и прошедшие этапы начиная со startStage.
+- [ ] Реализовать confirm/reject/revoke transitions с conditional updates.
+- [ ] Реализовать participant revoke только собственной `pending` заявки.
+- [ ] Реализовать moderator/admin revoke только `confirmed` contribution.
+- [ ] Реализовать идемпотентное создание contribution, чтобы retry не создавал дубликат.
+- [ ] Полагаться на DB partial unique index как последний барьер от двух active contributions.
+- [ ] Реализовать receipt upload: limit 10 МБ, MIME allowlist, magic bytes validation, один receipt на contribution.
+- [ ] Сохранять bytes в Yandex Object Storage/S3-compatible storage; в PostgreSQL только metadata.
+- [ ] Реализовать authorized receipt download/stream: только author contribution, moderators, admins.
+- [ ] Не возвращать public object URLs для receipts.
+- [ ] Писать создание/загрузку/confirm/reject/revoke в audit log; логировать только имя, размер и ID файла.
+
+Контроль завершения по требованиям: BR-PAY-01…13, BR-STG-06…08, NFR-FILE-01, NFR-SEC-05.
+
+Проверки:
+
+- [ ] Integration tests всех разрешённых и запрещённых status transitions.
+- [ ] Concurrency test: два параллельных create не создают два active contribution.
+- [ ] Retry с одним `Idempotency-Key` возвращает один и тот же результат без дубликата.
+- [ ] Upload принимает допустимые JPG/PNG/HEIC/PDF и отклоняет executable/oversized/wrong magic bytes.
+- [ ] Неавторизованный participant не получает receipt ни прямым endpoint, ни через leaked metadata.
+- [ ] E2E participant flow: submit → moderator confirm/reject.
+- [ ] E2E participant revoke pending и moderator revoke confirmed.
+
+---
+
+### Этап 8. Notes и visibility-aware collection page
+
+**Цель:** реализовать комментарии и серверное формирование карточки сбора строго по настройкам видимости.
+
+Задачи:
+
+- [ ] Реализовать add/edit/soft delete note для contribution.
+- [ ] Хранить предыдущие версии note только через audit before/after, не дублируя бизнес-таблицы без необходимости.
+- [ ] Реализовать collection list endpoint с фильтрацией доступных collections по роли/участию/видимости.
+- [ ] Реализовать collection detail endpoint, который возвращает разные projection для admin/moderator/member/former member/public non-member.
+- [ ] Реализовать видимость участников, сумм и комментариев строго по BR-VIS-02…06.
+- [ ] Реализовать public non-member projection строго по BR-VIS-07 без участников, статусов, сумм, итогов и комментариев.
+- [ ] Реализовать totals block: confirmed amount, pending amount, paid/unpaid counts, per-stage totals для staged.
+- [ ] Реализовать pending review list для moderator/admin.
+- [ ] Запретить утечку hidden members/amounts через ordering, counts, metadata, notes или ошибки.
+- [ ] Писать add/edit/delete note в audit log.
+
+Контроль завершения по требованиям: BR-CMT-01…03, BR-VIS-01…09.
+
+Проверки:
+
+- [ ] Matrix tests видимости: participants visibility off/on, amounts visibility off/on, comments visibility off/on.
+- [ ] Tests проекций для admin, moderator, member, former member one-time, former member staged, public non-member.
+- [ ] Contract tests гарантируют отсутствие запрещённых полей в restricted projection.
+- [ ] Totals tests: в итоги входят только confirmed contributions; pending показываются отдельно.
+
+---
+
+### Этап 9. Личная статистика и фоновые jobs
+
+**Цель:** закрыть статистику и автоматические изменения состояния.
+
+Задачи:
+
+- [ ] Реализовать personal statistics endpoint за выбранный период.
+- [ ] Учитывать пересечение периода collection dates и paymentDate contribution по BR-STAT-02.
+- [ ] Возвращать по каждому collection/stage статусы contributions и unpaid обязательные этапы с учётом `startStage`.
+- [ ] Возвращать total сумму только confirmed contributions пользователя.
+- [ ] Учитывать доступ former member по BR-MBR-06/07 и BR-STAT-04.
+- [ ] Реализовать export collection summary в CSV/XLSX (BR-STAT-05) после завершения Must/Should scope; при нехватке времени вынести в post-1.0 как Could.
+- [ ] Подключить pg-boss worker и job schedule в одном codebase/image.
+- [ ] Реализовать daily automatic completion active collections в 00:00 UTC на следующий день после endDate.
+- [ ] Обеспечить idempotent повторный запуск jobs.
+- [ ] Реализовать outbox processor для email и dead-letter/ retry policy без потери событий.
+
+Контроль завершения по требованиям: BR-STAT-01…05, NFR-DATA-04.
+
+Проверки:
+
+- [ ] Unit tests границ периода и UTC/date-only semantics.
+- [ ] Integration tests статистики для one-time и staged collections.
+- [ ] Job test: повторный запуск не создаёт duplicate audit events и не меняет уже completed/cancelled collection.
+- [ ] Outbox test: письмо отправляется только после commit бизнес-транзакции.
+
+---
+
+### Этап 10. Security hardening, production readiness и приёмка backend
+
+**Цель:** довести backend до состояния, пригодного для production deployment.
+
+Задачи:
+
+- [ ] Провести threat model auth/session/upload/admin endpoints.
+- [ ] Проверить rate limiting login/reset/invitation/upload endpoints.
+- [ ] Проверить security headers, CORS, body limits, upload limits, cookie flags и HTTPS assumptions за Caddy.
+- [ ] Настроить controlled database migration process: не запускать silently из каждой replica/container.
+- [ ] Настроить Docker image для api/worker с immutable release tags.
+- [ ] Проверить healthcheck в production compose и команду worker.
+- [ ] Настроить backup/restore procedure для managed PostgreSQL и lifecycle/versioning для receipt bucket как operational checklist.
+- [ ] Проверить observability: request id, error rate, worker failures, outbox backlog, migration version.
+- [ ] Провести regression security scan логов/API errors на отсутствие секретов, token values, passwords, hashes и file contents.
+- [ ] Подготовить seed/bootstrap production first admin по D-01.
+- [ ] Выполнить полный regression по Must requirements.
+
+Контроль завершения:
+
+- [ ] Все Must-требования закрыты и промаркированы в traceability matrix.
+- [ ] Все проверки `lint/typecheck/test/build/integration` зелёные.
+- [ ] Docker image собирается и стартует локально против test PostgreSQL/MinIO/Mailpit.
+- [ ] Production compose не содержит PostgreSQL и использует immutable versions.
+- [ ] Нет критических/высоких security findings без документированного решения.
+- [ ] Проведена ручная приёмка критических сценариев.
+
+---
+
+### Этап 11. Интеграция frontend
+
+Этот этап не является предметом текущей backend-реализации, но включён в конец плана как контрольная точка продукта.
+
+Задачи:
+
+- [ ] Сгенерировать API types/client из OpenAPI и запретить ручное дублирование DTO.
+- [ ] Реализовать auth/profile/admin screens.
+- [ ] Реализовать collection create/edit/detail/list screens.
+- [ ] Реализовать member management, contribution workflows, receipt upload/download.
+- [ ] Реализовать visibility-aware UI только как UX-filter, не дублируя security logic.
+- [ ] Реализовать personal statistics и audit views.
+- [ ] Провести end-to-end приёмку browser → API → DB → worker/email/file storage.
+
+Контроль завершения:
+
+- [ ] Все пользовательские Must-сценарии доступны в русскоязычном адаптивном интерфейсе.
+- [ ] Frontend не использует `payment`/`comment` и не хранит auth tokens в localStorage.
+- [ ] Steiger/Biome/typecheck/tests frontend зелёные.
+
+## 6. Traceability matrix Must-требований
+
+| Домен | Требования | Основной этап | Контроль |
+|---|---|---:|---|
+| Auth | BR-AUTH-01…11 | 4 | E2E auth invitation/reset/login lockout/session expiry |
+| Users | BR-USR-01…07 | 4 | Admin users E2E + role reassignment/bootstrap tests |
+| Collections | BR-COL-01…14 | 5 | Lifecycle/update matrix tests |
+| Stages | BR-STG-01…08 | 5, 7 | Stage continuity + contribution eligibility tests |
+| Members | BR-MBR-01…13 | 6 | Member lifecycle E2E |
+| Contributions | BR-PAY-01…13 | 7 | Transition/concurrency/upload/access tests |
+| Notes | BR-CMT-01…03 | 8 | CRUD + visibility tests |
+| Visibility | BR-VIS-01…09 | 8 | Projection matrix tests |
+| Statistics | BR-STAT-01…05 | 9 | Statistics integration tests; export отдельно как Could |
+| Audit | BR-AUD-01…07 | 3–10 | Transactional audit tests + access/filter tests |
+| Security | NFR-SEC-01…05 | 4, 7, 10 | Security regression checklist |
+| Files | NFR-FILE-01 | 7 | Upload validation tests |
+| Data | NFR-DATA-01…06 | 3, 5, 7, 9 | Schema/API/job boundary tests |
+| Operations | NFR-OPS-01 | 10 | Backup/restore drill/checklist |
+
+## 7. Критические пользовательские сценарии для финальной приёмки
+
+1. Первый admin создан, отправил приглашение пользователю, пользователь активировал учётную запись и вошёл.
+2. Admin назначил moderator; moderator создал draft collection, отредактировал и опубликовал его.
+3. Participant заявил cashless оплату с receipt; moderator увидел pending заявку и подтвердил её.
+4. Participant отозвал pending заявку; повторная заявка стала возможной.
+5. Moderator отметил cash оплату участника сразу как confirmed.
+6. Participant не видит чужие receipts и hidden fields при любых настройках visibility.
+7. Для staged collection участник оплатил текущий и прошедший этап, но не future stage и не этап до своего `startStage`.
+8. Из one-time collection нельзя исключить участника с active contribution; после reject/revoke можно.
+9. Former member staged collection видит разрешённую историю, но не может ставить новые отметки.
+10. После endDate active collection автоматически завершился в 00:00 UTC ровно один раз.
+11. После completed/cancelled moderator может только просматривать, admin может выполнять разрешённые изменения.
+12. Audit log содержит все бизнес-события без секретов и не может быть изменён через API.
+13. Личная статистика показывает только допустимые пользователю collections/contributions и корректный total confirmed amount.
+
+## 8. Риски и способы контроля
+
+| Риск | Влияние | Контроль |
+|---|---|---|
+| Неполный OpenAPI приведёт к rework backend/frontend | Высокое | Этап 2 завершать до доменной реализации |
+| Prisma не выразит partial unique/append-only semantics | Высокое | Разрешены controlled raw SQL migrations; тесты constraints обязательны |
+| Сложность visibility projection приведёт к утечке данных | Критическое | Отдельные matrix/contract tests и запрет reconstruction из indirect data |
+| Concurrent duplicate contributions | Высокое | Idempotency-Key + DB partial unique index + conditional transitions |
+| HEIC magic bytes/формат сложно проверять надёжно | Среднее | Валидатор изолировать, покрыть fixtures, при невозможности надёжной проверки поднять вопрос до реализации |
+| UTC date boundaries не совпадут с ожиданиями пользователей | Среднее | Централизованный date boundary module и явное отображение границ в frontend позже |
+| Email/file side effects попадут в DB transaction | Высокое | Только transactional outbox; архитектурный review на каждом этапе |
+| Audit before/after будет неполным | Высокое | Общий audit interceptor/helper в application service layer, а не ручные вызовы из controllers |
+
+## 9. Рекомендуемый порядок старта
+
+Первый implementation slice:
+
+1. Этап 0: зафиксировать решения и endpoint inventory.
+2. Этап 1: backend skeleton + health.
+3. Этап 2: контракт auth/users минимального slice и затем полный контракт.
+4. Этап 3: schema/migrations/audit/outbox.
+5. Этап 4: auth/users end-to-end.
+6. Далее доменные этапы строго в указанном порядке, потому что contributions зависят от members/stages, а visibility/statistics — от contributions.
+
+Такой порядок даёт раннюю работающую вертикальную часть системы, но не жертвует ключевыми инвариантами: server-side authorization, transactional audit, exact money и database-enforced uniqueness.
