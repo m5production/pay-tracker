@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
+import multipart from '@fastify/multipart';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 
@@ -14,7 +15,7 @@ import { type AppConfig, loadConfig } from './config/app-config.js';
 export async function createApiApp(config?: AppConfig): Promise<NestFastifyApplication> {
   const resolvedConfig = config ?? loadConfig();
   const adapter = new FastifyAdapter({
-    bodyLimit: 1_048_576,
+    bodyLimit: 11_534_336,
     genReqId: () => randomUUID(),
     logger: {
       level: resolvedConfig.LOG_LEVEL,
@@ -42,6 +43,7 @@ export async function createApiApp(config?: AppConfig): Promise<NestFastifyAppli
   app.enableShutdownHooks();
 
   await app.register(cookie);
+  await app.register(multipart, { limits: { fileSize: 10_485_760, files: 1 } });
   await app.register(helmet);
   await app.register(cors, {
     credentials: true,

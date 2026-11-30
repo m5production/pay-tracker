@@ -98,7 +98,7 @@ pnpm --filter @pay-tracker/contracts generate
 | 4 | Аутентификация, сессии, пользователи, приглашения и письма | выполнен | Рабочий invitation-only вход, администрирование пользователей, audit access и email outbox |
 | 5 | Сборы и этапы | выполнен | CRUD/жизненный цикл collection и stage с доменными ограничениями |
 | 6 | Участники сборов | выполнен | Управление member, исключение/возврат, первый этап участия |
-| 7 | Contributions и receipts | не начат | Отметки об оплате, статусные переходы, загрузка/выдача receipt |
+| 7 | Contributions и receipts | выполнен | Отметки об оплате, статусные переходы, загрузка/выдача receipt |
 | 8 | Notes и visibility-aware collection page | не начат | Комментарии, список участников и итоги согласно настройкам видимости |
 | 9 | Личная статистика и фоновые jobs | не начат | Статистика пользователя, автоматическое завершение сборов |
 | 10 | Security hardening, production readiness и приёмка | не начат | Hardening, Docker image, deploy integration, regression-проверка |
@@ -317,35 +317,36 @@ pnpm --filter @pay-tracker/contracts generate
 
 Задачи:
 
-- [ ] Реализовать create contribution участником для cashless payment со статусом `pending`.
-- [ ] Реализовать create contribution moderator/admin для любого разрешённого payment method со статусом `confirmed`.
-- [ ] Реализовать validate payment method: cash отмечают только moderator/admin; cashless доступен участнику только если разрешён.
-- [ ] Реализовать fixed/free amount logic: fixed сумма берётся из collection/stage; free сумма вводится и должна быть больше нуля.
-- [ ] Реализовать validate paymentDate по D-04: не позже текущей calendar date UTC на сервере; backend не принимает текущее время или часовой пояс клиента для этой проверки.
-- [ ] Запретить contributions до collection startDate, после endDate для participant/moderator и вне active collection, кроме прав admin по BR-PAY-12.
-- [ ] Запретить оплату future stage; разрешить текущий и прошедшие этапы начиная со startStage.
-- [ ] Реализовать confirm/reject/revoke transitions с conditional updates.
-- [ ] Реализовать participant revoke только собственной `pending` заявки.
-- [ ] Реализовать moderator/admin revoke только `confirmed` contribution.
-- [ ] Реализовать идемпотентное создание contribution, чтобы retry не создавал дубликат.
-- [ ] Полагаться на DB partial unique index как последний барьер от двух active contributions.
-- [ ] Реализовать receipt upload: limit 10 МБ, MIME allowlist, magic bytes validation, один receipt на contribution.
-- [ ] Сохранять bytes в Yandex Object Storage/S3-compatible storage; в PostgreSQL только metadata.
-- [ ] Реализовать authorized receipt download/stream: только author contribution, moderators, admins.
-- [ ] Не возвращать public object URLs для receipts.
-- [ ] Писать создание/загрузку/confirm/reject/revoke в audit log; логировать только имя, размер и ID файла.
+- [x] Реализовать create contribution участником для cashless payment со статусом `pending`.
+- [x] Реализовать create contribution moderator/admin для любого разрешённого payment method со статусом `confirmed`.
+- [x] Реализовать validate payment method: cash отмечают только moderator/admin; cashless доступен участнику только если разрешён.
+- [x] Реализовать fixed/free amount logic: fixed сумма берётся из collection/stage; free сумма вводится и должна быть больше нуля.
+- [x] Реализовать validate paymentDate по D-04: не позже текущей calendar date UTC на сервере; backend не принимает текущее время или часовой пояс клиента для этой проверки.
+- [x] Запретить contributions до collection startDate, после endDate для participant/moderator и вне active collection, кроме прав admin по BR-PAY-12.
+- [x] Запретить оплату future stage; разрешить текущий и прошедшие этапы начиная со startStage.
+- [x] Реализовать confirm/reject/revoke transitions с conditional updates.
+- [x] Реализовать participant revoke только собственной `pending` заявки.
+- [x] Реализовать moderator/admin revoke только `confirmed` contribution.
+- [x] Реализовать идемпотентное создание contribution, чтобы retry не создавал дубликат.
+- [x] Полагаться на DB partial unique index как последний барьер от двух active contributions.
+- [x] Реализовать receipt upload: limit 10 МБ, MIME allowlist, magic bytes validation, один receipt на contribution.
+- [x] Реализовать фоновую очистку expired unused temporary receipt uploads.
+- [x] Сохранять bytes в Yandex Object Storage/S3-compatible storage; в PostgreSQL только metadata.
+- [x] Реализовать authorized receipt download/stream: только author contribution, moderators, admins.
+- [x] Не возвращать public object URLs для receipts.
+- [x] Писать создание/загрузку/confirm/reject/revoke в audit log; логировать только имя, размер и ID файла.
 
 Контроль завершения по требованиям: BR-PAY-01…13, BR-STG-06…08, NFR-FILE-01, NFR-SEC-05.
 
 Проверки:
 
-- [ ] Integration tests всех разрешённых и запрещённых status transitions.
-- [ ] Concurrency test: два параллельных create не создают два active contribution.
-- [ ] Retry с одним `Idempotency-Key` возвращает один и тот же результат без дубликата.
-- [ ] Upload принимает допустимые JPG/PNG/HEIC/PDF и отклоняет executable/oversized/wrong magic bytes.
-- [ ] Неавторизованный participant не получает receipt ни прямым endpoint, ни через leaked metadata.
-- [ ] E2E participant flow: submit → moderator confirm/reject.
-- [ ] E2E participant revoke pending и moderator revoke confirmed.
+- [x] Integration tests всех разрешённых и запрещённых status transitions.
+- [x] Concurrency test: два параллельных create не создают два active contribution.
+- [x] Retry с одним `Idempotency-Key` возвращает один и тот же результат без дубликата.
+- [x] Upload принимает допустимые JPG/PNG/HEIC/PDF и отклоняет executable/oversized/wrong magic bytes.
+- [x] Неавторизованный participant не получает receipt ни прямым endpoint, ни через leaked metadata.
+- [x] E2E participant flow: submit → moderator confirm/reject.
+- [x] E2E participant revoke pending и moderator revoke confirmed.
 
 ---
 

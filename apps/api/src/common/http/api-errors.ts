@@ -33,6 +33,17 @@ export function invalidStateTransition(message = 'Invalid state transition'): ne
   throw new ConflictException({ code: 'invalid_state_transition', message });
 }
 
+export function payloadTooLarge(message = 'Payload too large'): never {
+  throw new HttpException({ code: 'payload_too_large', message }, HttpStatus.PAYLOAD_TOO_LARGE);
+}
+
+export function unsupportedMediaType(message = 'Unsupported media type'): never {
+  throw new HttpException(
+    { code: 'unsupported_media_type', message },
+    HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+  );
+}
+
 export function rateLimited(message = 'Too many attempts'): never {
   throw new HttpException({ code: 'rate_limited', message }, HttpStatus.TOO_MANY_REQUESTS);
 }

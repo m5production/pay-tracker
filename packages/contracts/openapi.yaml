@@ -759,7 +759,7 @@ paths:
       tags: [contributions]
       operationId: revokeContribution
       summary: Revoke a contribution
-      description: A participant can revoke their own pending claim. Moderator/admin can revoke pending or confirmed contributions according to collection lifecycle.
+      description: A participant can revoke their own pending claim. Moderator/admin can revoke confirmed contributions according to collection lifecycle.
       security: [ { cookieAuth: [], csrfToken: [] } ]
       parameters: [ { $ref: '#/components/parameters/ContributionId' } ]
       responses:
@@ -1455,7 +1455,7 @@ components:
               items: { $ref: '#/components/schemas/Note' }
     ContributionCreateRequest:
       type: object
-      required: [paymentMethod, paymentDate]
+      required: [paymentMethod]
       properties:
         memberId:
           $ref: '#/components/schemas/Uuid'
@@ -1469,7 +1469,7 @@ components:
         paymentMethod: { $ref: '#/components/schemas/PaymentMethod' }
         paymentDate:
           $ref: '#/components/schemas/Date'
-          description: Must not be later than the server's current UTC calendar date.
+          description: Must not be later than the server's current UTC calendar date. Defaults to the server's current UTC calendar date when omitted.
         receiptUploadId:
           $ref: '#/components/schemas/Uuid'
           description: Required when receipt is required for a participant bank-transfer claim. Must reference a valid unused temporary upload owned by the participant.

@@ -15,9 +15,9 @@ test('loadConfig rejects an invalid port', () => {
   assert.throws(() => loadConfig({ PORT: '70000' }), /Invalid environment configuration/);
 });
 
-test('production requires TOKEN_ENCRYPTION_KEY', () => {
+test('production requires explicitly configured secrets and receipt storage', () => {
   assert.throws(
     () => loadConfig({ NODE_ENV: 'production' }),
-    /TOKEN_ENCRYPTION_KEY is required in production/,
+    /must be configured explicitly in production/,
   );
 });

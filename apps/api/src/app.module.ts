@@ -5,7 +5,9 @@ import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CollectionsModule } from './collections/collections.module.js';
 import { AppConfigModule } from './config/app-config.module.js';
+import { ContributionsModule } from './contributions/contributions.module.js';
 import { HealthModule } from './health/health.module.js';
+import { ReceiptsModule } from './receipts/receipts.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -16,6 +18,8 @@ import { UsersModule } from './users/users.module.js';
     CollectionsModule,
     AuthModule,
     UsersModule,
+    ContributionsModule,
+    ReceiptsModule,
     HealthModule,
   ],
 })
