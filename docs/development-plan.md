@@ -96,7 +96,7 @@ pnpm --filter @pay-tracker/contracts generate
 | 2 | Полный OpenAPI contract v1 | выполнен | Согласованный контракт всех серверных endpoints |
 | 3 | Схема PostgreSQL, Prisma, миграции, audit/outbox foundation | выполнен | Миграции, доменные ограничения целостности, append-only audit |
 | 4 | Аутентификация, сессии, пользователи, приглашения и письма | выполнен | Рабочий invitation-only вход, администрирование пользователей, audit access и email outbox |
-| 5 | Сборы и этапы | не начат | CRUD/жизненный цикл collection и stage с доменными ограничениями |
+| 5 | Сборы и этапы | выполнен | CRUD/жизненный цикл collection и stage с доменными ограничениями |
 | 6 | Участники сборов | не начат | Управление member, исключение/возврат, первый этап участия |
 | 7 | Contributions и receipts | не начат | Отметки об оплате, статусные переходы, загрузка/выдача receipt |
 | 8 | Notes и visibility-aware collection page | не начат | Комментарии, список участников и итоги согласно настройкам видимости |
@@ -258,27 +258,27 @@ pnpm --filter @pay-tracker/contracts generate
 
 Задачи:
 
-- [ ] Реализовать создание draft collection с параметрами по умолчанию.
-- [ ] Реализовать update collection с проверкой редактируемости полей до/с даты начала.
-- [ ] Реализовать publish draft с проверкой `startDate >= current UTC date`.
-- [ ] Реализовать cancel из draft/active и complete досрочно.
-- [ ] Реализовать automatic completion job как доменный переход, но сам scheduler подключается на этапе 9.
-- [ ] Реализовать staged collection: минимум 2 этапа, непрерывность этапов, границы дат, суммы по этапам.
-- [ ] Реализовать генератор предлагаемой разбивки на этапы weekly/monthly (BR-STG-04) как Should-функцию.
-- [ ] Реализовать conditional state transitions: нельзя опубликовать/завершить/отменить по устаревшему статусу после concurrent update.
-- [ ] Централизовать policy: moderator изменяет только draft/active; admin — любой статус.
-- [ ] Для недоступных private/draft resources возвращать `404` там, где нельзя раскрывать существование.
-- [ ] Писать все изменения collection/stage в audit log с before/after полей.
+- [x] Реализовать создание draft collection с параметрами по умолчанию.
+- [x] Реализовать update collection с проверкой редактируемости полей до/с даты начала.
+- [x] Реализовать publish draft с проверкой `startDate >= current UTC date`.
+- [x] Реализовать cancel из draft/active и complete досрочно.
+- [x] Реализовать automatic completion job как доменный переход, но сам scheduler подключается на этапе 9.
+- [x] Реализовать staged collection: минимум 2 этапа, непрерывность этапов, границы дат, суммы по этапам.
+- [x] Реализовать генератор предлагаемой разбивки на этапы weekly/monthly (BR-STG-04) как Should-функцию.
+- [x] Реализовать conditional state transitions: нельзя опубликовать/завершить/отменить по устаревшему статусу после concurrent update.
+- [x] Централизовать policy: moderator изменяет только draft/active; admin — любой статус.
+- [x] Для недоступных private/draft resources возвращать `404` там, где нельзя раскрывать существование.
+- [x] Писать все изменения collection/stage в audit log с before/after полей.
 
 Контроль завершения по требованиям: BR-COL-01…14, BR-STG-01…06 частично, BR-AUD для группы collections.
 
 Проверки:
 
-- [ ] Unit tests таблицы редактируемости параметров.
-- [ ] Integration tests переходов статусов и concurrent conditional updates.
-- [ ] Integration tests непрерывности/непересечения этапов.
-- [ ] E2E: create draft → edit → publish → complete/cancel.
-- [ ] Нельзя изменить locked parameters после startDate даже admin.
+- [x] Integration tests таблицы редактируемости параметров.
+- [x] Integration tests переходов статусов и concurrent conditional updates.
+- [x] Integration tests непрерывности/непересечения этапов.
+- [x] E2E: create draft → edit → publish → complete/cancel.
+- [x] Нельзя изменить locked parameters после startDate даже admin.
 
 ---
 

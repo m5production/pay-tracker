@@ -29,6 +29,10 @@ export function conflict(
   throw new ConflictException({ code: 'conflict', message });
 }
 
+export function invalidStateTransition(message = 'Invalid state transition'): never {
+  throw new ConflictException({ code: 'invalid_state_transition', message });
+}
+
 export function rateLimited(message = 'Too many attempts'): never {
   throw new HttpException({ code: 'rate_limited', message }, HttpStatus.TOO_MANY_REQUESTS);
 }

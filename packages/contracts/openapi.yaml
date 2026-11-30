@@ -488,7 +488,7 @@ paths:
       tags: [collections]
       operationId: createCollectionStage
       summary: Add a future stage to a staged collection
-      description: Moderator/admin according to lifecycle. Stages must remain contiguous and non-overlapping.
+      description: Moderator/admin according to lifecycle. Stage end dates act as ordered boundaries; creating a stage inserts a new boundary and following future stages are shifted as needed while remaining contiguous and non-overlapping.
       security: [ { cookieAuth: [], csrfToken: [] } ]
       parameters: [ { $ref: '#/components/parameters/CollectionId' } ]
       requestBody:
@@ -552,7 +552,7 @@ paths:
       tags: [collections]
       operationId: deleteCollectionStage
       summary: Soft-delete a future stage
-      description: Moderator/admin according to lifecycle. A staged collection must retain at least two stages.
+      description: Moderator/admin according to lifecycle. A staged collection must retain at least two stages. Removing a boundary merges its period into the following stage; when the final stage is removed, the preceding stage is extended to the collection end date.
       security: [ { cookieAuth: [], csrfToken: [] } ]
       parameters:
         - { $ref: '#/components/parameters/CollectionId' }
@@ -1334,7 +1334,11 @@ components:
         amountType: { $ref: '#/components/schemas/CollectionAmountType' }
         fixedAmountMinor: { type: integer, minimum: 1 }
         startDate: { $ref: '#/components/schemas/Date' }
-      description: Fields locked after collection start are validated server-side according to lifecycle rules.
+        stages:
+          type: array
+          minItems: 2
+          items: { $ref: '#/components/schemas/StageInput' }
+      description: Fields locked after collection start are validated server-side according to lifecycle rules. The optional stages field is a wholesale pre-start replacement and is also required when converting a regular collection to staged.
     StageInput:
       type: object
       required: [endDate]
