@@ -1,32 +1,44 @@
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
-import { Pool } from 'pg';
-
+import { PrismaPg } from '@prisma/adapter-pg';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
+import { Prisma, PrismaClient } from '../generated/prisma/client.js';
 
 @Injectable()
 export class DatabaseService implements OnModuleDestroy {
-  private readonly pool: Pool | undefined;
+  private readonly client: PrismaClient | undefined;
 
   constructor(@Inject(APP_CONFIG) config: AppConfig) {
     if (config.DATABASE_URL) {
-      this.pool = new Pool({
-        connectionString: config.DATABASE_URL,
-        connectionTimeoutMillis: 1_000,
-        max: 1,
+      this.client = new PrismaClient({
+        adapter: new PrismaPg({
+          connectionString: config.DATABASE_URL,
+        }),
       });
     }
   }
 
+  getClient(): PrismaClient {
+    if (!this.client) {
+      throw new Error('DATABASE_URL is not configured');
+    }
+
+    return this.client;
+  }
+
+  async transaction<T>(callback: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    return this.getClient().$transaction(callback);
+  }
+
   async ping(): Promise<boolean> {
-    if (!this.pool) {
+    if (!this.client) {
       return false;
     }
 
-    await this.pool.query('SELECT 1');
+    await this.client.$queryRaw`SELECT 1`;
     return true;
   }
 
   async onModuleDestroy(): Promise<void> {
-    await this.pool?.end();
+    await this.client?.$disconnect();
   }
 }

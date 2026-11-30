@@ -2,7 +2,7 @@
 
 Документ является рабочим планом реализации backend и серверной части платформы Pay Tracker 1.0. Он составлен по [глоссарию](glossary.md), [бизнес-требованиям](requirements/00-overview.md), архитектурным правилам `AGENTS.md` и текущему состоянию репозитория.
 
-Текущее состояние репозитория: создан только каркас monorepo, приложения `apps/api` и `apps/web` ещё не реализованы, `packages/contracts/openapi.yaml` содержит только health-endpoints.
+Текущее состояние репозитория: backend bootstrap, контракт OpenAPI v1, схема PostgreSQL/Prisma, миграции, audit/outbox foundation и bootstrap первого администратора реализованы. Также реализованы authentication/session/CSRF, password reset/change, invitation-only registration, администрирование пользователей, audit event list и email outbox worker. Доменные endpoints collections/members/contributions ещё не реализованы.
 
 ## 1. Принципы выполнения
 
@@ -51,7 +51,7 @@ pnpm --filter @pay-tracker/api build
 ```bash
 pnpm --filter @pay-tracker/api prisma:validate
 pnpm --filter @pay-tracker/api migrate:dev
-pnpm --filter @pay-tracker/api test:integration
+TEST_DATABASE_URL=postgresql://pay_tracker_dev:pay_tracker_dev_password@127.0.0.1:5432/pay_tracker_dev pnpm --filter @pay-tracker/api test:integration
 ```
 
 Для изменений контракта дополнительно:
@@ -93,9 +93,9 @@ pnpm --filter @pay-tracker/contracts generate
 |---:|---|---|---|
 | 0 | Scope baseline и технические решения | выполнен | Подтверждённый scope, endpoint inventory, решения D-01…D-10 |
 | 1 | Backend bootstrap и локальная инфраструктура | выполнен | Запускаемый NestJS/Fastify API, worker entrypoint, тестовая инфраструктура |
-| 2 | Полный OpenAPI contract v1 | на проверке | Согласованный контракт всех серверных endpoints |
-| 3 | Схема PostgreSQL, Prisma, миграции, audit/outbox foundation | не начат | Миграции, доменные ограничения целостности, append-only audit |
-| 4 | Аутентификация, сессии, пользователи, приглашения и письма | не начат | Рабочий invitation-only вход и администрирование пользователей |
+| 2 | Полный OpenAPI contract v1 | выполнен | Согласованный контракт всех серверных endpoints |
+| 3 | Схема PostgreSQL, Prisma, миграции, audit/outbox foundation | выполнен | Миграции, доменные ограничения целостности, append-only audit |
+| 4 | Аутентификация, сессии, пользователи, приглашения и письма | выполнен | Рабочий invitation-only вход, администрирование пользователей, audit access и email outbox |
 | 5 | Сборы и этапы | не начат | CRUD/жизненный цикл collection и stage с доменными ограничениями |
 | 6 | Участники сборов | не начат | Управление member, исключение/возврат, первый этап участия |
 | 7 | Contributions и receipts | не начат | Отметки об оплате, статусные переходы, загрузка/выдача receipt |
@@ -181,7 +181,7 @@ pnpm --filter @pay-tracker/contracts generate
 - [x] Нет floating-point money; все суммы — `amountMinor` integer.
 - [x] Нет ручного дублирования API types в backend/frontend там, где типы можно вывести из контракта.
 - [x] Каждый endpoint содержит security requirements и описание ролевых ограничений.
-- [ ] Пользователь или maintainer подтвердил контракт как baseline v1.
+- [x] Пользователь или maintainer подтвердил контракт как baseline v1.
 
 ---
 
@@ -191,30 +191,30 @@ pnpm --filter @pay-tracker/contracts generate
 
 Задачи:
 
-- [ ] Подключить Prisma 7 и настроить миграции.
-- [ ] Спроектировать таблицы для users с одной enum-ролью, sessions, invitations, password reset tokens.
-- [ ] Спроектировать таблицы collections, stages, collection members, contributions, receipts, notes.
-- [ ] Спроектировать append-only audit log с actor, event type, object type/id, collection id, before/after payload, IP и User-Agent для auth-событий.
-- [ ] Спроектировать transactional outbox для email и background events.
-- [ ] Добавить soft delete поля там, где это требуется для users/members/contributions/notes; collections физически не удаляются.
-- [ ] Хранить money только в integer minor units с check constraint `amountMinor > 0` там, где сумма обязательна.
-- [ ] Хранить calendar dates как `date`, timestamps как `timestamptz` UTC.
-- [ ] Добавить уникальность e-mail без учёта регистра на уровне БД.
-- [ ] Хранить только hashes паролей, invitation tokens и reset tokens.
-- [ ] Добавить partial unique index, гарантирующий максимум один active contribution (`pending`/`confirmed`) на member для обычного сбора и на member+stage для staged collection.
-- [ ] Добавить необходимые indexes для списков сборов, участников, взносов, audit фильтров и statistics.
-- [ ] Реализовать Prisma transaction helper/unit of work, через который application services записывают бизнес-изменение и audit event атомарно.
-- [ ] Реализовать защиту audit log от update/delete на уровне приложения и, где возможно, database trigger/privileges.
-- [ ] Добавить controlled seed/bootstrap first admin по D-01.
+- [x] Подключить Prisma 7 и настроить миграции.
+- [x] Спроектировать таблицы для users с одной enum-ролью, sessions, invitations, password reset tokens.
+- [x] Спроектировать таблицы collections, stages, collection members, contributions, receipts, notes.
+- [x] Спроектировать append-only audit log с actor, event type, object type/id, collection id, before/after payload, IP и User-Agent для auth-событий.
+- [x] Спроектировать transactional outbox для email и background events.
+- [x] Добавить soft delete поля там, где это требуется для users/members/contributions/notes; collections физически не удаляются.
+- [x] Хранить money только в integer minor units с check constraint `amountMinor > 0` там, где сумма обязательна.
+- [x] Хранить calendar dates как `date`, timestamps как `timestamptz` UTC.
+- [x] Добавить уникальность e-mail без учёта регистра на уровне БД.
+- [x] Хранить только hashes паролей, invitation tokens и reset tokens.
+- [x] Добавить partial unique index, гарантирующий максимум один active contribution (`pending`/`confirmed`) на member для обычного сбора и на member+stage для staged collection.
+- [x] Добавить необходимые indexes для списков сборов, участников, взносов, audit фильтров и statistics.
+- [x] Реализовать Prisma transaction helper/unit of work, через который application services записывают бизнес-изменение и audit event атомарно.
+- [x] Реализовать защиту audit log от update/delete на уровне приложения и, где возможно, database trigger/privileges.
+- [x] Добавить controlled seed/bootstrap first admin по D-01.
 
 Контроль завершения:
 
-- [ ] Миграции применяются на пустую БД и повторно проверяются на копии с данными.
-- [ ] Нарушение partial unique contribution index невозможно даже при параллельных insert.
-- [ ] Нельзя записать отрицательную или нулевую обязательную сумму.
-- [ ] Audit event создаётся в той же транзакции; rollback бизнес-изменения откатывает и audit.
-- [ ] Integration tests доказывают работу constraints и транзакций.
-- [ ] Prisma schema проходит validate/format, миграции не требуют ручных правок после `migrate dev` без необходимости.
+- [x] Миграции применяются на пустую БД и повторно проверяются на копии с данными.
+- [x] Нарушение partial unique contribution index невозможно даже при параллельных insert.
+- [x] Нельзя записать отрицательную или нулевую обязательную сумму.
+- [x] Audit event создаётся в той же транзакции; rollback бизнес-изменения откатывает и audit.
+- [x] Integration tests доказывают работу constraints и транзакций.
+- [x] Prisma schema проходит validate/format, миграции не требуют ручных правок после `migrate dev` без необходимости.
 
 ---
 
@@ -224,31 +224,31 @@ pnpm --filter @pay-tracker/contracts generate
 
 Задачи:
 
-- [ ] Реализовать opaque server-side session cookies: `HttpOnly`, `Secure`, `SameSite`, rotation/expiry по D-03.
-- [ ] Реализовать CSRF protection для cookie-based mutations.
-- [ ] Реализовать Argon2id hashing паролей и constant-time сравнение/verification через используемую библиотеку.
-- [ ] Реализовать login/logout/current user endpoints.
-- [ ] Реализовать блокировку входа после 5 неудачных попыток подряд на 15 минут по BR-AUTH-10.
-- [ ] Реализовать invitation create/resend/revoke/accept flow с одноразовыми hashed tokens.
-- [ ] Реализовать reset password request/confirm; одинаковый ответ для существующего и несуществующего e-mail.
-- [ ] После успешного reset password завершать все активные сессии пользователя.
-- [ ] Реализовать change password в профиле с проверкой текущего пароля.
-- [ ] Реализовать user profile/admin list/detail, переназначение роли `user`/`moderator`/`admin`, soft delete/restore.
-- [ ] Запретить удаление последнего администратора и переназначение его роли на `user` или `moderator`.
-- [ ] Запретить вход/reset/invitation acceptance для deleted user.
-- [ ] Реализовать SMTP adapter и email outbox worker: письма не отправляются внутри бизнес-транзакции напрямую.
-- [ ] Писать auth/user события в audit log, включая IP и User-Agent, без токенов и секретов.
+- [x] Реализовать opaque server-side session cookies: `HttpOnly`, `Secure`, `SameSite`, rotation/expiry по D-03.
+- [x] Реализовать CSRF protection для cookie-based mutations.
+- [x] Реализовать Argon2id hashing паролей и constant-time сравнение/verification через используемую библиотеку.
+- [x] Реализовать login/logout/current user endpoints.
+- [x] Реализовать блокировку входа после 5 неудачных попыток подряд на 15 минут по BR-AUTH-10.
+- [x] Реализовать invitation create/resend/revoke/accept flow с одноразовыми hashed tokens.
+- [x] Реализовать reset password request/confirm; одинаковый ответ для существующего и несуществующего e-mail.
+- [x] После успешного reset password завершать все активные сессии пользователя.
+- [x] Реализовать change password в профиле с проверкой текущего пароля.
+- [x] Реализовать user profile/admin list/detail, переназначение роли `user`/`moderator`/`admin`, soft delete/restore.
+- [x] Запретить удаление последнего администратора и переназначение его роли на `user` или `moderator`.
+- [x] Запретить вход/reset/invitation acceptance для deleted user.
+- [x] Реализовать SMTP adapter и email outbox worker: письма не отправляются внутри бизнес-транзакции напрямую.
+- [x] Писать auth/user события в audit log, включая IP и User-Agent, без токенов и секретов.
 
 Контроль завершения по требованиям: BR-AUTH-01…11, BR-USR-01…07, NFR-SEC-01…03, BR-AUD-01…05 для групп auth/users.
 
 Проверки:
 
-- [ ] E2E: admin создаёт приглашение, пользователь активирует учётную запись, входит и выходит.
-- [ ] E2E: повторная отправка приглашения инвалидирует предыдущую ссылку.
-- [ ] E2E: reset password инвалидирует старые сессии.
-- [ ] E2E: deleted user не может войти/сбросить пароль/принять приглашение.
-- [ ] Security tests: mutation без CSRF отклоняется; cookie нельзя прочитать из JS по contract flags.
-- [ ] В audit/log/API responses отсутствуют пароли, hashes, tokens и secrets.
+- [x] E2E: admin создаёт приглашение, пользователь активирует учётную запись, входит и выходит.
+- [x] E2E: повторная отправка приглашения инвалидирует предыдущую ссылку.
+- [x] E2E: reset password инвалидирует старые сессии.
+- [x] E2E: deleted user не может войти/сбросить пароль/принять приглашение.
+- [x] Security tests: mutation без CSRF отклоняется; cookie нельзя прочитать из JS по contract flags.
+- [x] В audit/log/API responses отсутствуют пароли, hashes, tokens и secrets.
 
 ---
 

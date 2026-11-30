@@ -1,0 +1,391 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  user
+  moderator
+  admin
+}
+
+enum UserStatus {
+  invited
+  active
+  deleted
+}
+
+enum InvitationStatus {
+  active
+  used
+  revoked
+  expired
+}
+
+enum CollectionType {
+  regular
+  staged
+}
+
+enum CollectionAmountType {
+  fixed
+  free
+}
+
+enum PaymentMethod {
+  bank_transfer
+  cash
+}
+
+enum CollectionAccess {
+  open
+  closed
+}
+
+enum CollectionStatus {
+  draft
+  active
+  completed
+  cancelled
+}
+
+enum MemberStatus {
+  active
+  removed
+}
+
+enum ContributionStatus {
+  pending
+  confirmed
+  rejected
+  revoked
+}
+
+enum ReceiptContentType {
+  image_jpeg
+  image_png
+  image_heic
+  application_pdf
+}
+
+enum AuditActorType {
+  user
+  system
+}
+
+enum AuditObjectType {
+  user
+  session
+  invitation
+  collection
+  stage
+  member
+  contribution
+  receipt
+  note
+}
+
+enum OutboxStatus {
+  pending
+  processing
+  sent
+  failed
+}
+
+model User {
+  id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email           String
+  displayName     String     @map("display_name")
+  passwordHash    String?    @map("password_hash")
+  role            UserRole   @default(user)
+  status          UserStatus @default(invited)
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt       DateTime?  @map("deleted_at") @db.Timestamptz
+  deletedByUserId String?    @map("deleted_by_user_id") @db.Uuid
+  deletedBy       User?      @relation("UserDeletedBy", fields: [deletedByUserId], references: [id])
+  deletedUsers    User[]     @relation("UserDeletedBy")
+
+  sessions                   Session[]
+  invitationsCreated         Invitation[]         @relation("InvitationCreatedBy")
+  passwordResetTokens        PasswordResetToken[]
+  collectionsCreated         Collection[]         @relation("CollectionAuthor")
+  collectionMembers          CollectionMember[]
+  collectionMembersRemoved   CollectionMember[]   @relation("CollectionMemberRemovedBy")
+  contributions              Contribution[]       @relation("ContributionUser")
+  contributionsCreated       Contribution[]       @relation("ContributionCreatedBy")
+  contributionsStatusChanged Contribution[]       @relation("ContributionStatusChangedBy")
+  receiptsUploaded           Receipt[]            @relation("ReceiptUploadedBy")
+  receiptUploads             ReceiptUpload[]
+  notes                      Note[]
+  auditEvents                AuditEvent[]         @relation("AuditActor")
+  outboxEvents               OutboxEvent[]        @relation("OutboxCreatedBy")
+  loginAttempts              LoginAttempt[]
+
+  @@map("users")
+}
+
+model Session {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  userId     String    @map("user_id") @db.Uuid
+  user       User      @relation(fields: [userId], references: [id])
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  lastSeenAt DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz
+  ipAddress  String?   @map("ip_address")
+  userAgent  String?   @map("user_agent")
+
+  @@index([userId, expiresAt])
+  @@map("sessions")
+}
+
+model Invitation {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email           String
+  displayName     String?          @map("display_name")
+  tokenHash       String           @unique @map("token_hash")
+  status          InvitationStatus @default(active)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  expiresAt       DateTime         @map("expires_at") @db.Timestamptz
+  lastSentAt      DateTime?        @map("last_sent_at") @db.Timestamptz
+  usedAt          DateTime?        @map("used_at") @db.Timestamptz
+  revokedAt       DateTime?        @map("revoked_at") @db.Timestamptz
+  createdByUserId String           @map("created_by_user_id") @db.Uuid
+  createdBy       User             @relation("InvitationCreatedBy", fields: [createdByUserId], references: [id])
+
+  @@index([email, status])
+  @@map("invitations")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation(fields: [userId], references: [id])
+  tokenHash String    @unique @map("token_hash")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  usedAt    DateTime? @map("used_at") @db.Timestamptz
+
+  @@index([userId, expiresAt])
+  @@map("password_reset_tokens")
+}
+
+model LoginAttempt {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email       String
+  userId      String?  @map("user_id") @db.Uuid
+  user        User?    @relation(fields: [userId], references: [id])
+  succeeded   Boolean
+  attemptedAt DateTime @default(now()) @map("attempted_at") @db.Timestamptz
+  ipAddress   String?  @map("ip_address")
+  userAgent   String?  @map("user_agent")
+
+  @@index([email, attemptedAt])
+  @@index([userId, attemptedAt])
+  @@map("login_attempts")
+}
+
+model Collection {
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title              String
+  goal               String
+  description        String
+  startDate          DateTime             @map("start_date") @db.Date
+  endDate            DateTime             @map("end_date") @db.Date
+  type               CollectionType
+  amountType         CollectionAmountType @map("amount_type")
+  fixedAmountMinor   Int?                 @map("fixed_amount_minor")
+  paymentMethods     PaymentMethod[]      @map("payment_methods")
+  requireReceipt     Boolean              @default(true) @map("require_receipt")
+  access             CollectionAccess     @default(closed)
+  visibilityMembers  Boolean              @default(true) @map("visibility_members")
+  visibilityAmounts  Boolean              @default(true) @map("visibility_amounts")
+  visibilityComments Boolean              @default(true) @map("visibility_comments")
+  status             CollectionStatus     @default(draft)
+  authorUserId       String               @map("author_user_id") @db.Uuid
+  author             User                 @relation("CollectionAuthor", fields: [authorUserId], references: [id])
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime             @updatedAt @map("updated_at") @db.Timestamptz
+  completedAt        DateTime?            @map("completed_at") @db.Timestamptz
+  cancelledAt        DateTime?            @map("cancelled_at") @db.Timestamptz
+
+  stages        Stage[]
+  members       CollectionMember[]
+  contributions Contribution[]
+  auditEvents   AuditEvent[]
+
+  @@index([status, startDate, endDate])
+  @@map("collections")
+}
+
+model Stage {
+  id               String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collectionId     String     @map("collection_id") @db.Uuid
+  collection       Collection @relation(fields: [collectionId], references: [id])
+  sequence         Int
+  startDate        DateTime   @map("start_date") @db.Date
+  endDate          DateTime   @map("end_date") @db.Date
+  fixedAmountMinor Int?       @map("fixed_amount_minor")
+  deletedAt        DateTime?  @map("deleted_at") @db.Timestamptz
+
+  membersStartingHere CollectionMember[]
+  contributions       Contribution[]
+
+  @@index([collectionId, startDate, endDate])
+  @@map("stages")
+}
+
+model CollectionMember {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collectionId    String       @map("collection_id") @db.Uuid
+  collection      Collection   @relation(fields: [collectionId], references: [id])
+  userId          String       @map("user_id") @db.Uuid
+  user            User         @relation(fields: [userId], references: [id])
+  status          MemberStatus @default(active)
+  startStageId    String?      @map("start_stage_id") @db.Uuid
+  startStage      Stage?       @relation(fields: [startStageId], references: [id])
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  removedAt       DateTime?    @map("removed_at") @db.Timestamptz
+  removedByUserId String?      @map("removed_by_user_id") @db.Uuid
+  removedBy       User?        @relation("CollectionMemberRemovedBy", fields: [removedByUserId], references: [id])
+
+  contributions Contribution[]
+
+  @@index([collectionId, status])
+  @@index([userId, status])
+  @@map("collection_members")
+}
+
+model Contribution {
+  id                    String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  collectionId          String             @map("collection_id") @db.Uuid
+  collection            Collection         @relation(fields: [collectionId], references: [id])
+  stageId               String?            @map("stage_id") @db.Uuid
+  stage                 Stage?             @relation(fields: [stageId], references: [id])
+  memberId              String             @map("member_id") @db.Uuid
+  member                CollectionMember   @relation(fields: [memberId], references: [id])
+  userId                String             @map("user_id") @db.Uuid
+  user                  User               @relation("ContributionUser", fields: [userId], references: [id])
+  amountMinor           Int                @map("amount_minor")
+  paymentMethod         PaymentMethod      @map("payment_method")
+  paymentDate           DateTime           @map("payment_date") @db.Date
+  status                ContributionStatus @default(pending)
+  createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  createdByUserId       String             @map("created_by_user_id") @db.Uuid
+  createdBy             User               @relation("ContributionCreatedBy", fields: [createdByUserId], references: [id])
+  statusChangedAt       DateTime?          @map("status_changed_at") @db.Timestamptz
+  statusChangedByUserId String?            @map("status_changed_by_user_id") @db.Uuid
+  statusChangedBy       User?              @relation("ContributionStatusChangedBy", fields: [statusChangedByUserId], references: [id])
+  idempotencyKey        String             @map("idempotency_key")
+
+  receipt        Receipt?
+  receiptUploads ReceiptUpload[]
+  notes          Note[]
+
+  @@unique([createdByUserId, idempotencyKey])
+  @@index([collectionId, status])
+  @@index([memberId, status])
+  @@index([stageId, status])
+  @@index([paymentDate])
+  @@index([userId, status, paymentDate])
+  @@map("contributions")
+}
+
+model ReceiptUpload {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String             @map("user_id") @db.Uuid
+  user           User               @relation(fields: [userId], references: [id])
+  fileName       String             @map("file_name")
+  sizeBytes      Int                @map("size_bytes")
+  contentType    ReceiptContentType @map("content_type")
+  objectKey      String             @unique @map("object_key")
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  expiresAt      DateTime           @map("expires_at") @db.Timestamptz
+  usedAt         DateTime?          @map("used_at") @db.Timestamptz
+  contributionId String?            @map("contribution_id") @db.Uuid
+  contribution   Contribution?      @relation(fields: [contributionId], references: [id])
+
+  @@index([userId, expiresAt])
+  @@map("receipt_uploads")
+}
+
+model Receipt {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contributionId   String             @unique @map("contribution_id") @db.Uuid
+  contribution     Contribution       @relation(fields: [contributionId], references: [id])
+  fileName         String             @map("file_name")
+  sizeBytes        Int                @map("size_bytes")
+  contentType      ReceiptContentType @map("content_type")
+  objectKey        String             @unique @map("object_key")
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+  uploadedByUserId String             @map("uploaded_by_user_id") @db.Uuid
+  uploadedBy       User               @relation("ReceiptUploadedBy", fields: [uploadedByUserId], references: [id])
+
+  @@map("receipts")
+}
+
+model Note {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contributionId String       @map("contribution_id") @db.Uuid
+  contribution   Contribution @relation(fields: [contributionId], references: [id])
+  body           String
+  authorUserId   String       @map("author_user_id") @db.Uuid
+  author         User         @relation(fields: [authorUserId], references: [id])
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz
+
+  @@index([contributionId, deletedAt])
+  @@map("notes")
+}
+
+model AuditEvent {
+  id           String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  occurredAt   DateTime        @default(now()) @map("occurred_at") @db.Timestamptz
+  actorType    AuditActorType  @map("actor_type")
+  actorUserId  String?         @map("actor_user_id") @db.Uuid
+  actorUser    User?           @relation("AuditActor", fields: [actorUserId], references: [id])
+  eventType    String          @map("event_type")
+  objectType   AuditObjectType @map("object_type")
+  objectId     String          @map("object_id") @db.Uuid
+  collectionId String?         @map("collection_id") @db.Uuid
+  collection   Collection?     @relation(fields: [collectionId], references: [id])
+  before       Json?
+  after        Json?
+  ipAddress    String?         @map("ip_address")
+  userAgent    String?         @map("user_agent")
+
+  @@index([occurredAt])
+  @@index([actorUserId, occurredAt])
+  @@index([eventType, occurredAt])
+  @@index([collectionId, occurredAt])
+  @@index([objectType, objectId, occurredAt])
+  @@map("audit_events")
+}
+
+model OutboxEvent {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventType       String       @map("event_type")
+  payload         Json
+  status          OutboxStatus @default(pending)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  availableAt     DateTime     @default(now()) @map("available_at") @db.Timestamptz
+  processingAt    DateTime?    @map("processing_at") @db.Timestamptz
+  processedAt     DateTime?    @map("processed_at") @db.Timestamptz
+  attemptCount    Int          @default(0) @map("attempt_count")
+  lastError       String?      @map("last_error")
+  createdByUserId String?      @map("created_by_user_id") @db.Uuid
+  createdBy       User?        @relation("OutboxCreatedBy", fields: [createdByUserId], references: [id])
+
+  @@index([status, availableAt])
+  @@map("outbox_events")
+}

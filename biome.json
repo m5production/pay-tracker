@@ -13,6 +13,7 @@
       "!!**/dist",
       "!!**/dist-test",
       "!!packages/contracts/generated",
+      "!!apps/api/src/generated",
       "!!**/coverage",
       "!!**/.turbo"
     ]

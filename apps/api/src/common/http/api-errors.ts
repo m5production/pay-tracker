@@ -1,0 +1,34 @@
+import {
+  ConflictException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+
+export function unauthenticated(): never {
+  throw new UnauthorizedException({ code: 'unauthenticated', message: 'Authentication required' });
+}
+
+export function forbidden(): never {
+  throw new ForbiddenException({ code: 'forbidden', message: 'Access denied' });
+}
+
+export function invalidCsrfToken(): never {
+  throw new ForbiddenException({ code: 'csrf_token_invalid', message: 'Invalid CSRF token' });
+}
+
+export function notFound(): never {
+  throw new NotFoundException({ code: 'not_found', message: 'Resource not found' });
+}
+
+export function conflict(
+  message = 'The requested operation conflicts with the current state',
+): never {
+  throw new ConflictException({ code: 'conflict', message });
+}
+
+export function rateLimited(message = 'Too many attempts'): never {
+  throw new HttpException({ code: 'rate_limited', message }, HttpStatus.TOO_MANY_REQUESTS);
+}

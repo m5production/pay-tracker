@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 
 import { randomUUID } from 'node:crypto';
+import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import { NestFactory } from '@nestjs/core';
@@ -40,6 +41,7 @@ export async function createApiApp(config?: AppConfig): Promise<NestFastifyAppli
   app.useGlobalFilters(new ProblemDetailsFilter());
   app.enableShutdownHooks();
 
+  await app.register(cookie);
   await app.register(helmet);
   await app.register(cors, {
     credentials: true,

@@ -4,6 +4,7 @@ dist-test/
 build/
 coverage/
 packages/contracts/generated/
+apps/api/src/generated/
 .turbo/
 .vite/
 .next/

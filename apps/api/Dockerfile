@@ -11,6 +11,8 @@ COPY packages/contracts/package.json packages/contracts/package.json
 RUN pnpm install --filter @pay-tracker/api... --frozen-lockfile
 COPY tsconfig.base.json ./
 COPY apps/api/tsconfig.json apps/api/tsconfig.build.json apps/api/
+COPY apps/api/prisma.config.ts apps/api/prisma.config.ts
+COPY apps/api/prisma apps/api/prisma
 COPY apps/api/src apps/api/src
 RUN pnpm --filter @pay-tracker/api build
 RUN pnpm deploy --filter @pay-tracker/api --prod /deploy/api
