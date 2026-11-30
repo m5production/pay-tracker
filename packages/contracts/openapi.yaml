@@ -920,7 +920,7 @@ paths:
       tags: [statistics]
       operationId: getMyStatistics
       summary: Get personal statistics for a date period
-      description: A collection is included when its dates intersect the period. Contributions are included by paymentDate.
+      description: A collection is included when its dates intersect the period. Contribution items and the confirmed total are limited by paymentDate. For an active member, unpaid contains all currently unpaid obligations of each included collection, including stages whose dueDate falls outside the requested period; a pending contribution does not close an obligation. Former regular-collection members see their historical own contributions; former staged-collection members are limited to contributions created no later than removal.
       security: [ { cookieAuth: [] } ]
       parameters:
         - { name: from, in: query, required: true, schema: { type: string, format: date } }
@@ -1545,7 +1545,7 @@ components:
       properties:
         from: { $ref: '#/components/schemas/Date' }
         to: { $ref: '#/components/schemas/Date' }
-        totalConfirmedAmountMinor: { type: integer, minimum: 0 }
+        totalConfirmedAmountMinor: { type: integer, minimum: 0, description: Sum of the user's confirmed contributions whose paymentDate falls within the requested period. }
         collections:
           type: array
           items:
@@ -1558,9 +1558,11 @@ components:
               endDate: { $ref: '#/components/schemas/Date' }
               contributions:
                 type: array
+                description: Own contributions whose paymentDate falls within the requested period. Former staged-collection members are limited to contributions created no later than removal.
                 items: { $ref: '#/components/schemas/Contribution' }
               unpaid:
                 type: array
+                description: All currently unpaid collection/stage obligations for active members. Empty for former members and cancelled collections. A pending contribution does not close an obligation.
                 items:
                   type: object
                   required: [dueDate]

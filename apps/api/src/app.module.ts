@@ -9,6 +9,7 @@ import { ContributionsModule } from './contributions/contributions.module.js';
 import { HealthModule } from './health/health.module.js';
 import { NotesModule } from './notes/notes.module.js';
 import { ReceiptsModule } from './receipts/receipts.module.js';
+import { StatisticsModule } from './statistics/statistics.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -22,6 +23,7 @@ import { UsersModule } from './users/users.module.js';
     ContributionsModule,
     NotesModule,
     ReceiptsModule,
+    StatisticsModule,
     HealthModule,
   ],
 })

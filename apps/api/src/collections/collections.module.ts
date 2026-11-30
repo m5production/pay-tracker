@@ -10,5 +10,6 @@ import { ModeratorGuard } from './moderator.guard.js';
   imports: [AuthModule, DatabaseModule],
   controllers: [CollectionsController, MembersController],
   providers: [CollectionsService, MembersService, ModeratorGuard],
+  exports: [CollectionsService],
 })
 export class CollectionsModule {}

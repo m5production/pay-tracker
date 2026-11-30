@@ -107,7 +107,7 @@ export function serializeCollectionBase(
   return base;
 }
 
-function serializeProjectedContribution(
+export function serializeProjectedContribution(
   contribution: ContributionWithRelations,
   options: { showAmount: boolean; showReceipt: boolean; showNotes: boolean },
 ) {

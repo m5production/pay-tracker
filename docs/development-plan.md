@@ -100,7 +100,7 @@ pnpm --filter @pay-tracker/contracts generate
 | 6 | Участники сборов | выполнен | Управление member, исключение/возврат, первый этап участия |
 | 7 | Contributions и receipts | выполнен | Отметки об оплате, статусные переходы, загрузка/выдача receipt |
 | 8 | Notes и visibility-aware collection page | выполнен | Комментарии, список участников и итоги согласно настройкам видимости |
-| 9 | Личная статистика и фоновые jobs | не начат | Статистика пользователя, автоматическое завершение сборов |
+| 9 | Личная статистика и фоновые jobs | выполнен | Статистика пользователя, автоматическое завершение сборов |
 | 10 | Security hardening, production readiness и приёмка | не начат | Hardening, Docker image, deploy integration, regression-проверка |
 | 11 | Интеграция frontend | не начат | Web SPA работает только через реализованный контракт |
 
@@ -384,25 +384,25 @@ pnpm --filter @pay-tracker/contracts generate
 
 Задачи:
 
-- [ ] Реализовать personal statistics endpoint за выбранный период.
-- [ ] Учитывать пересечение периода collection dates и paymentDate contribution по BR-STAT-02.
-- [ ] Возвращать по каждому collection/stage статусы contributions и unpaid обязательные этапы с учётом `startStage`.
-- [ ] Возвращать total сумму только confirmed contributions пользователя.
-- [ ] Учитывать доступ former member по BR-MBR-06/07 и BR-STAT-04.
-- [ ] Реализовать export collection summary в CSV/XLSX (BR-STAT-05) после завершения Must/Should scope; при нехватке времени вынести в post-1.0 как Could.
-- [ ] Подключить pg-boss worker и job schedule в одном codebase/image.
-- [ ] Реализовать daily automatic completion active collections в 00:00 UTC на следующий день после endDate.
-- [ ] Обеспечить idempotent повторный запуск jobs.
-- [ ] Реализовать outbox processor для email и dead-letter/ retry policy без потери событий.
+- [x] Реализовать personal statistics endpoint за выбранный период.
+- [x] Учитывать пересечение периода collection dates и paymentDate contribution по BR-STAT-02.
+- [x] Возвращать по каждому collection/stage статусы contributions и unpaid обязательные этапы с учётом `startStage`.
+- [x] Возвращать total сумму только confirmed contributions пользователя.
+- [x] Учитывать доступ former member по BR-MBR-06/07 и BR-STAT-04.
+- [x] Принять решение по export collection summary в CSV/XLSX (BR-STAT-05): вынести в post-1.0 как Could, потому что состав сводки требует отдельного согласования, а требование имеет приоритет Could.
+- [x] Подключить pg-boss worker и job schedule в одном codebase/image.
+- [x] Реализовать daily automatic completion active collections в 00:00 UTC на следующий день после endDate.
+- [x] Обеспечить idempotent повторный запуск jobs.
+- [x] Реализовать outbox processor для email и dead-letter/retry policy без потери событий.
 
-Контроль завершения по требованиям: BR-STAT-01…05, NFR-DATA-04.
+Контроль завершения по требованиям: BR-STAT-01…04, NFR-DATA-04. BR-STAT-05 имеет приоритет Could и перенесён в post-1.0.
 
 Проверки:
 
-- [ ] Unit tests границ периода и UTC/date-only semantics.
-- [ ] Integration tests статистики для one-time и staged collections.
-- [ ] Job test: повторный запуск не создаёт duplicate audit events и не меняет уже completed/cancelled collection.
-- [ ] Outbox test: письмо отправляется только после commit бизнес-транзакции.
+- [x] Unit tests границ периода и UTC/date-only semantics.
+- [x] Integration tests статистики для one-time и staged collections.
+- [x] Job test: повторный запуск не создаёт duplicate audit events и не меняет уже completed/cancelled collection.
+- [x] Outbox test: письмо отправляется только после commit бизнес-транзакции.
 
 ---
 

@@ -1,16 +1,17 @@
-import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import nodemailer, { type Transporter } from 'nodemailer';
-import { PgBoss } from 'pg-boss';
 import { z } from 'zod';
 import { hashOpaqueToken } from '../auth/token.js';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { DatabaseService } from '../database/database.service.js';
 import { InvitationStatus, type OutboxEvent, OutboxStatus } from '../generated/prisma/client.js';
+import { PgBossService } from '../jobs/pg-boss.service.js';
 import { decryptTokenFromOutbox, tokenEncryptionKey } from '../security/token-encryption.js';
 
 const QUEUE_NAME = 'email-outbox-poller';
 const BATCH_SIZE = 20;
 const MAX_ATTEMPTS = 5;
+const STALE_PROCESSING_TIMEOUT_MS = 10 * 60_000;
 
 const invitationPayloadSchema = z.object({
   invitationId: z.uuid(),
@@ -32,13 +33,13 @@ function log(level: 'info' | 'warn' | 'error', msg: string, fields: Record<strin
 }
 
 @Injectable()
-export class EmailOutboxWorkerService implements OnModuleInit, OnModuleDestroy {
-  private boss: PgBoss | undefined;
+export class EmailOutboxWorkerService implements OnModuleInit {
   private transporter: Transporter | undefined;
 
   constructor(
     private readonly database: DatabaseService,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    private readonly pgBoss: PgBossService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -47,23 +48,39 @@ export class EmailOutboxWorkerService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    this.boss = new PgBoss({ connectionString: this.config.DATABASE_URL });
-    this.boss.on('error', (error) => log('error', 'pg-boss error', { error: error.message }));
-    await this.boss.start();
-    await this.boss.createQueue(QUEUE_NAME);
-    await this.boss.schedule(QUEUE_NAME, '* * * * *', {}, { tz: 'UTC', missed: 'once' });
-    await this.boss.work(QUEUE_NAME, async () => {
+    await this.pgBoss.start();
+    const boss = this.pgBoss.getClient();
+    await boss.createQueue(QUEUE_NAME);
+    await boss.schedule(QUEUE_NAME, '* * * * *', {}, { tz: 'UTC', missed: 'once' });
+    await boss.work(QUEUE_NAME, async () => {
       await this.processPendingEvents();
     });
     log('info', 'email outbox worker started');
   }
 
-  async onModuleDestroy(): Promise<void> {
-    await this.boss?.stop();
+  async recoverStaleProcessingEvents(now = new Date()): Promise<number> {
+    const client = this.database.getClient();
+    const recovered = await client.outboxEvent.updateMany({
+      where: {
+        status: OutboxStatus.processing,
+        processingAt: { lt: new Date(now.getTime() - STALE_PROCESSING_TIMEOUT_MS) },
+      },
+      data: {
+        status: OutboxStatus.pending,
+        availableAt: now,
+        processingAt: null,
+        lastError: 'recovered stale processing event',
+      },
+    });
+    if (recovered.count > 0) {
+      log('warn', 'stale email outbox events recovered', { count: recovered.count });
+    }
+    return recovered.count;
   }
 
   async processPendingEvents(eventId?: string): Promise<number> {
     const client = this.database.getClient();
+    await this.recoverStaleProcessingEvents();
     const candidates = await client.outboxEvent.findMany({
       where: {
         status: OutboxStatus.pending,

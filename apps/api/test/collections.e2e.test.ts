@@ -446,6 +446,22 @@ maybeTest('expired active collections complete as an audited system transition',
     },
   });
 
+  const cancelled = await client.collection.create({
+    data: {
+      title: `Cancelled expired ${suffix}`,
+      goal: 'Goal',
+      description: '',
+      startDate: new Date(`${isoDay(-10)}T00:00:00.000Z`),
+      endDate: new Date(`${isoDay(-1)}T00:00:00.000Z`),
+      type: CollectionType.regular,
+      amountType: CollectionAmountType.fixed,
+      fixedAmountMinor: 1000,
+      paymentMethods: [PaymentMethod.bank_transfer],
+      status: CollectionStatus.cancelled,
+      authorUserId: admin.id,
+    },
+  });
+
   const service = app.get(CollectionsService);
   assert.equal(await service.completeExpiredCollections(), 1);
   assert.equal(await service.completeExpiredCollections(), 0);
@@ -455,4 +471,20 @@ maybeTest('expired active collections complete as an audited system transition',
     where: { collectionId: collection.id, eventType: 'collection.completed' },
   });
   assert.equal(audit.actorType, 'system');
+  assert.equal(
+    await client.auditEvent.count({
+      where: { collectionId: collection.id, eventType: 'collection.completed' },
+    }),
+    1,
+  );
+  const cancelledAfter = await client.collection.findUniqueOrThrow({
+    where: { id: cancelled.id },
+  });
+  assert.equal(cancelledAfter.status, CollectionStatus.cancelled);
+  assert.equal(
+    await client.auditEvent.count({
+      where: { collectionId: cancelled.id, eventType: 'collection.completed' },
+    }),
+    0,
+  );
 });
