@@ -21,33 +21,8 @@ function renderHomePage() {
   );
 }
 
-describe('HomePage session smoke query', () => {
-  it('shows inactive session state for a backend 401 problem response', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn<typeof fetch>(
-        async () =>
-          new Response(
-            JSON.stringify({
-              type: 'about:blank',
-              title: 'Unauthorized',
-              status: 401,
-              code: 'unauthenticated',
-            }),
-            {
-              status: 401,
-              headers: { 'Content-Type': 'application/problem+json' },
-            },
-          ),
-      ),
-    );
-
-    renderHomePage();
-
-    expect(await screen.findByText('Сессия не активна')).toBeInTheDocument();
-  });
-
-  it('shows the current user when the session endpoint succeeds', async () => {
+describe('HomePage', () => {
+  it('shows the current user from the active session', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn<typeof fetch>(
@@ -77,7 +52,8 @@ describe('HomePage session smoke query', () => {
 
     renderHomePage();
 
-    expect(await screen.findByText('Иван Иванов')).toBeInTheDocument();
-    expect(screen.getByText('администратор')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Вы вошли как Иван Иванов (ivan@example.com).'),
+    ).toBeInTheDocument();
   });
 });

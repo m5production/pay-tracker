@@ -1,14 +1,33 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { createBrowserRouter } from 'react-router-dom';
 
+import { AcceptInvitationPage } from '../pages/accept-invitation';
 import { HomePage } from '../pages/home';
+import { LoginPage } from '../pages/login';
+import { ProfilePage } from '../pages/profile';
+import { ResetPasswordPage } from '../pages/reset-password';
+import { NotFoundPage, PublicOnly, RequireAuth } from './guards';
+import { ProtectedShell } from './protected-shell';
 
 export const appRouter = createBrowserRouter([
   {
-    path: '/',
-    element: <HomePage />,
+    element: <PublicOnly />,
+    children: [
+      { path: '/login', element: <LoginPage /> },
+      { path: '/reset-password', element: <ResetPasswordPage /> },
+      { path: '/accept-invitation', element: <AcceptInvitationPage /> },
+    ],
   },
   {
-    path: '*',
-    element: <Navigate to="/" replace />,
+    element: <RequireAuth />,
+    children: [
+      {
+        element: <ProtectedShell />,
+        children: [
+          { path: '/', element: <HomePage /> },
+          { path: '/profile', element: <ProfilePage /> },
+        ],
+      },
+    ],
   },
+  { path: '*', element: <NotFoundPage /> },
 ]);

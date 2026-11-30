@@ -471,20 +471,22 @@ pnpm --filter @pay-tracker/contracts generate
 
 Задачи:
 
-- [ ] Реализовать session bootstrap, public/private route guards и корректный redirect после login/logout/session expiry.
-- [ ] Реализовать login/logout с отображением lockout/rate-limit Problem Details без раскрытия внутренних деталей.
-- [ ] Реализовать password reset request/confirm, включая одинаковый UX для существующих и несуществующих email там, где это требует backend contract.
-- [ ] Реализовать invitation acceptance и создание пароля по одноразовой ссылке.
-- [ ] Реализовать просмотр/редактирование собственного профиля и смену пароля с проверкой текущего пароля.
-- [ ] Обеспечить CSRF header для всех cookie-authenticated mutations через общий transport.
-- [ ] Реализовать русскоязычные loading/error/empty states и понятную обработку expired/invalid token links.
+- [x] Реализовать session bootstrap, public/private route guards и корректный redirect после login/logout/session expiry.
+- [x] Реализовать login/logout с отображением lockout/rate-limit Problem Details без раскрытия внутренних деталей.
+- [x] Реализовать password reset request/confirm, включая одинаковый UX для существующих и несуществующих email там, где это требует backend contract.
+- [x] Реализовать invitation acceptance и создание пароля по одноразовой ссылке.
+- [x] Реализовать просмотр/редактирование собственного профиля и смену пароля с проверкой текущего пароля.
+- [x] Обеспечить CSRF header для всех cookie-authenticated mutations через общий transport.
+- [x] Реализовать русскоязычные loading/error/empty states и понятную обработку expired/invalid token links.
 
 Контроль завершения:
 
-- [ ] Browser-сценарии login → session restore → logout и reset/invitation работают против real API.
-- [ ] CSRF rejection и expired session обрабатываются без потери введённых данных там, где это безопасно.
-- [ ] Auth tokens не сохраняются в `localStorage`/`sessionStorage`.
-- [ ] Component/integration tests auth flows зелёные.
+- [x] Browser-сценарии login → session restore → logout и reset/invitation работают против real API.
+- [x] CSRF rejection и expired session обрабатываются без потери введённых данных там, где это безопасно.
+- [x] Auth tokens не сохраняются в `localStorage`/`sessionStorage`.
+- [x] Component/integration tests auth flows зелёные.
+
+Примечание по реализации: session как бизнес-сущность вынесена в `entities/session`; public/private guards и protected shell находятся в `app`, page-specific auth/profile forms остаются в `pages`, а переиспользуемый logout — в `features/auth/logout`. После login/invitation acceptance и password rotation frontend обновляет in-memory CSRF token из `SessionResponse`; при `csrf_token_invalid` выполняется controlled session refresh без сброса введённых данных. Browser-приёмка выполнена в headless Chrome против real API/dev PostgreSQL: успешные и ошибочные login, full reload session restore, logout, profile update, successful invitation acceptance, successful password reset confirm, password change и mutation после CSRF rotation.
 
 #### 11.3. Admin users и invitations UI
 
