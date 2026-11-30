@@ -97,7 +97,7 @@ pnpm --filter @pay-tracker/contracts generate
 | 3 | Схема PostgreSQL, Prisma, миграции, audit/outbox foundation | выполнен | Миграции, доменные ограничения целостности, append-only audit |
 | 4 | Аутентификация, сессии, пользователи, приглашения и письма | выполнен | Рабочий invitation-only вход, администрирование пользователей, audit access и email outbox |
 | 5 | Сборы и этапы | выполнен | CRUD/жизненный цикл collection и stage с доменными ограничениями |
-| 6 | Участники сборов | не начат | Управление member, исключение/возврат, первый этап участия |
+| 6 | Участники сборов | выполнен | Управление member, исключение/возврат, первый этап участия |
 | 7 | Contributions и receipts | не начат | Отметки об оплате, статусные переходы, загрузка/выдача receipt |
 | 8 | Notes и visibility-aware collection page | не начат | Комментарии, список участников и итоги согласно настройкам видимости |
 | 9 | Личная статистика и фоновые jobs | не начат | Статистика пользователя, автоматическое завершение сборов |
@@ -288,26 +288,26 @@ pnpm --filter @pay-tracker/contracts generate
 
 Задачи:
 
-- [ ] При создании collection добавлять всех активных пользователей по умолчанию.
-- [ ] Реализовать add/remove/restore member endpoints.
-- [ ] Запретить пользователю самостоятельно присоединяться или выходить из сбора.
-- [ ] Запретить добавление deleted user в новые сборы.
-- [ ] Реализовать запрет исключения из one-time collection при active contribution с объяснением причины.
-- [ ] Реализовать исключение из staged collection без удаления contributions и с сохранением доступа former member.
-- [ ] Реализовать возврат исключённого участника и повторный учёт прежних взносов в staged collection.
-- [ ] Реализовать `startStage` для staged collection: дефолт при создании/добавлении, изменение и запрет переноса позже этапа с active contribution.
-- [ ] Учесть former member visibility для BR-MBR-06/07 в authorization policy.
-- [ ] Писать события add/remove/restore/startStage change/refused removal в audit log.
+- [x] При создании collection добавлять всех активных пользователей по умолчанию.
+- [x] Реализовать add/remove/restore member endpoints.
+- [x] Запретить пользователю самостоятельно присоединяться или выходить из сбора.
+- [x] Запретить добавление deleted user в новые сборы.
+- [x] Реализовать запрет исключения из one-time collection при active contribution с объяснением причины.
+- [x] Реализовать исключение из staged collection без удаления contributions и с сохранением доступа former member.
+- [x] Реализовать возврат исключённого участника и повторный учёт прежних взносов в staged collection.
+- [x] Реализовать `startStage` для staged collection: дефолт при создании/добавлении, изменение и запрет переноса позже этапа с active contribution.
+- [x] Учесть former member visibility для BR-MBR-06/07 в authorization policy.
+- [x] Писать события add/remove/restore/startStage change/refused removal в audit log.
 
 Контроль завершения по требованиям: BR-MBR-01…13.
 
 Проверки:
 
-- [ ] E2E: создание сбора автоматически включает активных пользователей.
-- [ ] E2E: нельзя удалить участника обычного сбора с active contribution; после reject/revoke можно.
-- [ ] E2E: former member staged collection сохраняет доступ и видит только допустимые данные.
-- [ ] E2E: нельзя поставить contribution для removed member.
-- [ ] Integration tests BR-MBR-11…13 по `startStage`.
+- [x] E2E: создание сбора автоматически включает активных пользователей.
+- [x] E2E: нельзя удалить участника обычного сбора с active contribution; после reject/revoke можно.
+- [x] E2E: former member staged collection сохраняет доступ и видит только допустимые данные.
+- [x] E2E: нельзя поставить contribution для removed member.
+- [x] Integration tests BR-MBR-11…13 по `startStage`.
 
 ---
 
