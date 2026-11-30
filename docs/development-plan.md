@@ -439,23 +439,172 @@ pnpm --filter @pay-tracker/contracts generate
 
 ### Этап 11. Интеграция frontend
 
-Этот этап не является предметом текущей backend-реализации, но включён в конец плана как контрольная точка продукта.
+Этот этап превращает готовый backend в пользовательский продукт: React/Vite SPA должен использовать только OpenAPI-generated contract, server-side authorization и cookie/CSRF authentication. Этап разбит на подэтапы 11.1–11.8. Каждый подэтап завершать отдельным коммитом; переходить к следующему только после зелёных `lint/typecheck/test/build` для затронутого scope.
+
+#### 11.1. Frontend foundation и generated API client
+
+**Цель:** создать архитектурно корректный каркас SPA и единый типобезопасный способ обращения к API.
 
 Задачи:
 
-- [ ] Сгенерировать API types/client из OpenAPI и запретить ручное дублирование DTO.
-- [ ] Реализовать auth/profile/admin screens.
-- [ ] Реализовать collection create/edit/detail/list screens.
-- [ ] Реализовать member management, contribution workflows, receipt upload/download.
-- [ ] Реализовать visibility-aware UI только как UX-filter, не дублируя security logic.
-- [ ] Реализовать personal statistics и audit views.
-- [ ] Провести end-to-end приёмку browser → API → DB → worker/email/file storage.
+- [ ] Создать React 19 + Vite + TypeScript application в `apps/web` с exact pinned dependencies.
+- [ ] Настроить Mantine, TanStack Query, React Hook Form, Zod, routing, базовый responsive app shell и русскую локализацию интерфейса.
+- [ ] Настроить pragmatic FSD 2.x structure `app/pages/widgets/features/entities/shared`, public API slices и import boundaries.
+- [ ] Настроить Biome, Steiger, TypeScript typecheck и unit/component test infrastructure.
+- [ ] Добавить generation API types/client из `packages/contracts/openapi.yaml`; запретить ручное дублирование DTO.
+- [ ] Реализовать общий API transport: same-origin `/api/v1`, cookie credentials, CSRF header для mutations, обработка RFC 9457 Problem Details, безопасная query serialization и централизованное логирование без секретов.
+- [ ] Реализовать централизованные `shared/lib/dates` и `shared/lib/money`: calendar date boundaries, локальное отображение точных моментов начала/окончания приёма и integer minor units.
+- [ ] Настроить dev server/proxy для работы browser → local API без ручного копирования cookies/tokens.
+
+Контроль завершения:
+
+- [ ] `apps/web` запускается против local dev API.
+- [ ] Generated OpenAPI types используются хотя бы в smoke session/profile query.
+- [ ] Нет ручных дубликатов API DTO и auth tokens в `localStorage`.
+- [ ] Biome/Steiger/typecheck/unit tests/production build frontend зелёные.
+
+#### 11.2. Authentication, session и личный профиль
+
+**Цель:** закрыть вход, восстановление доступа, invitation-only registration и self-service account actions.
+
+Задачи:
+
+- [ ] Реализовать session bootstrap, public/private route guards и корректный redirect после login/logout/session expiry.
+- [ ] Реализовать login/logout с отображением lockout/rate-limit Problem Details без раскрытия внутренних деталей.
+- [ ] Реализовать password reset request/confirm, включая одинаковый UX для существующих и несуществующих email там, где это требует backend contract.
+- [ ] Реализовать invitation acceptance и создание пароля по одноразовой ссылке.
+- [ ] Реализовать просмотр/редактирование собственного профиля и смену пароля с проверкой текущего пароля.
+- [ ] Обеспечить CSRF header для всех cookie-authenticated mutations через общий transport.
+- [ ] Реализовать русскоязычные loading/error/empty states и понятную обработку expired/invalid token links.
+
+Контроль завершения:
+
+- [ ] Browser-сценарии login → session restore → logout и reset/invitation работают против real API.
+- [ ] CSRF rejection и expired session обрабатываются без потери введённых данных там, где это безопасно.
+- [ ] Auth tokens не сохраняются в `localStorage`/`sessionStorage`.
+- [ ] Component/integration tests auth flows зелёные.
+
+#### 11.3. Admin users и invitations UI
+
+**Цель:** дать администратору полный интерфейс управления пользователями и приглашениями.
+
+Задачи:
+
+- [ ] Реализовать admin navigation и role-based UI guard только как UX-filter.
+- [ ] Реализовать users list с фильтрами, пагинацией, detail view и состояниями active/deleted.
+- [ ] Реализовать редактирование имени/email, переназначение роли `user/moderator/admin`, soft delete и restore.
+- [ ] Корректно отображать backend-ошибку защиты последнего активного администратора.
+- [ ] Реализовать invitations list/create/resend/revoke с состояниями pending/accepted/revoked/expired.
+- [ ] Показывать только данные, реально возвращаемые backend; не восстанавливать скрытую информацию из indirect metadata.
+
+Контроль завершения:
+
+- [ ] Admin может выполнить invitation → acceptance → user management сценарий полностью в browser.
+- [ ] Не-admin не видит admin actions, а прямой переход на route корректно обрабатывается backend `403`.
+- [ ] Tests покрывают role reassignment, delete/restore, last-admin error и invitation actions.
+
+#### 11.4. Collections и stages UI
+
+**Цель:** реализовать пользовательские сценарии создания, редактирования и lifecycle управления сборами.
+
+Задачи:
+
+- [ ] Реализовать visibility-aware collections list и detail page на основе серверных projections.
+- [ ] Реализовать создание draft regular/staged collection, редактирование разрешённых полей и ограничения locked fields после `startDate` как UX-filter.
+- [ ] Реализовать publish/complete/cancel actions с confirmation dialogs и обработкой `409` concurrent transition.
+- [ ] Реализовать stage editor: добавление/изменение/удаление будущих этапов, суммы в minor units, непрерывность и границы дат.
+- [ ] Реализовать weekly/monthly stage preview перед применением разбивки.
+- [ ] Рядом с датами сбора и этапов показывать точный момент начала/окончания приёма в часовом поясе пользователя по NFR-UX-02.
+- [ ] Сделать формы и detail page адаптивными для мобильных браузеров.
+- [ ] Настроить precise TanStack Query invalidation для collection list/detail/stage-dependent данных.
+
+Контроль завершения:
+
+- [ ] В browser работает `create draft → edit → stage preview/edit → publish → complete/cancel`.
+- [ ] Невозможные по состоянию actions скрыты/недоступны в UI, а backend `403/409/422` корректно отображаются.
+- [ ] Tests покрывают regular/staged forms, stage continuity errors, money/date conversion и lifecycle transitions.
+
+#### 11.5. Members management UI
+
+**Цель:** реализовать управление участниками сбора без нарушения visibility и contribution invariants.
+
+Задачи:
+
+- [ ] Реализовать member list в collection detail с учётом роли и member visibility.
+- [ ] Реализовать добавление существующего активного пользователя в collection.
+- [ ] Реализовать исключение и восстановление участника с confirmation dialogs и отображением backend refusal по BR-MBR-05.
+- [ ] Реализовать выбор/изменение `startStage` для staged collection, включая запрет переноса позже этапа с active contribution.
+- [ ] Корректно отображать former members и visibility cutoff, не раскрывая hidden members/amounts через counts, ordering или metadata.
+
+Контроль завершения:
+
+- [ ] Moderator/admin может добавить, исключить и восстановить участника в browser.
+- [ ] Participant видит member block только в пределах серверной visibility projection.
+- [ ] Tests покрывают add/remove/restore, `startStage` validation и отсутствие утечек hidden data.
+
+#### 11.6. Contributions, receipts и notes UI
+
+**Цель:** реализовать основной денежный workflow участника и moderator/admin review workflow.
+
+Задачи:
+
+- [ ] Реализовать создание contribution из collection detail с `Idempotency-Key`, выбором payment method, суммы, `paymentDate` и этапа для staged collection.
+- [ ] Реализовать отображение contribution statuses `pending/confirmed/rejected/revoked` без использования термина `payment`.
+- [ ] Реализовать participant actions по созданию/отзыву contribution и moderator/admin actions confirm/reject/revoke по контракту.
+- [ ] Реализовать pending review list для moderator/admin.
+- [ ] Реализовать temporary receipt upload, привязку `receiptUploadId`, replacement и download только через authorized backend endpoint.
+- [ ] Реализовать client-side UX validation MIME/size как удобство, не заменяя server-side validation.
+- [ ] Реализовать notes create/edit/soft-delete с учётом visibility и ролей.
+- [ ] Обрабатывать upload/network errors и повторную отправку без duplicate contributions.
+
+Контроль завершения:
+
+- [ ] Browser-сценарий contribution create → receipt upload → moderator confirm/reject работает end-to-end.
+- [ ] Retry/double click не создаёт duplicate contribution благодаря `Idempotency-Key`.
+- [ ] Receipt download доступен только через authorized endpoint и не использует public object URLs.
+- [ ] Tests покрывают transitions, idempotency, receipt validation errors и notes visibility.
+
+#### 11.7. Personal statistics и audit UI
+
+**Цель:** предоставить пользователю личную статистику, а admin/moderator — audit views.
+
+Задачи:
+
+- [ ] Реализовать personal statistics page с выбором периода и корректной date-only boundary semantics.
+- [ ] Отображать confirmed total, contribution statuses по collections/stages и unpaid obligations с учётом `startStage`.
+- [ ] Корректно объяснять в UI, что `totalConfirmedAmountMinor` включает только confirmed contributions за выбранный период, а unpaid показывает текущие обязательства активного участника.
+- [ ] Реализовать global audit view для admin и collection audit view для admin/moderator с фильтрами и пагинацией.
+- [ ] Отображать audit events русскоязычно, не раскрывая secrets/tokens/passwords/hashes/file contents.
+- [ ] Не реализовывать CSV/XLSX export UI как Must, пока BR-STAT-05 не введён в release scope отдельным решением.
+
+Контроль завершения:
+
+- [ ] Statistics UI совпадает с backend integration scenarios для периода, `paymentDate`, `startStage` и former member cutoff.
+- [ ] Audit view доступен по ролям и корректно обрабатывает `403` для user.
+- [ ] Tests покрывают period selection, totals explanation, unpaid list и audit role visibility.
+
+#### 11.8. Frontend production packaging и browser acceptance
+
+**Цель:** довести frontend до deployable состояния и провести полную end-to-end приёмку продукта.
+
+Задачи:
+
+- [ ] Добавить production Dockerfile/static web server для `apps/web` в соответствии с deploy architecture: отдельный `web` container за Caddy, immutable base image versions/digests.
+- [ ] Проверить SPA fallback routing, `/` → frontend и `/api` → backend через Caddy.
+- [ ] Обновить deploy docs `.env.example`/operations checklist для `WEB_VERSION` и frontend image release.
+- [ ] Настроить browser E2E tests против local Docker environment: browser → API → PostgreSQL → worker → Mailpit/MinIO.
+- [ ] Провести browser acceptance критических Must-сценариев: invitation registration, login/reset, admin users, collection lifecycle, staged collections, members, contributions, receipts, notes, visibility, statistics и audit.
+- [ ] Проверить mobile viewport/adaptive layout и русскоязычность всех пользовательских экранов.
+- [ ] Проверить отсутствие терминов `payment/comment` в user-facing API/UI semantics и отсутствие auth tokens в browser storage.
+- [ ] Обновить traceability matrix: закрыть NFR-DATA-05/NFR-UX-01 и зафиксировать статус NFR-UX-02.
 
 Контроль завершения:
 
 - [ ] Все пользовательские Must-сценарии доступны в русскоязычном адаптивном интерфейсе.
 - [ ] Frontend не использует `payment`/`comment` и не хранит auth tokens в localStorage.
-- [ ] Steiger/Biome/typecheck/tests frontend зелёные.
+- [ ] Frontend production image собирается и работает за Caddy вместе с API/worker.
+- [ ] Browser E2E suite зелёный против API, DB, worker, email и file storage.
+- [ ] Steiger/Biome/typecheck/tests/build frontend зелёные.
 
 ## 6. Traceability matrix Must-требований
 
