@@ -1,6 +1,6 @@
 services:
   caddy:
-    image: caddy:2
+    image: caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
     restart: unless-stopped
     ports:
       - "80:80"
@@ -34,6 +34,14 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+
+  migrate:
+    image: ghcr.io/m5production/pay-tracker-api:${API_VERSION:?set API_VERSION}
+    profiles: ["migrate"]
+    restart: "no"
+    command: ["node_modules/.bin/prisma", "migrate", "deploy"]
+    env_file:
+      - .env
 
   worker:
     image: ghcr.io/m5production/pay-tracker-api:${API_VERSION:?set API_VERSION}

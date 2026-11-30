@@ -37,6 +37,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
 
   if (result.data.NODE_ENV === 'production') {
     const required = [
+      'DATABASE_URL',
+      'WEB_ORIGIN',
+      'SMTP_HOST',
+      'SMTP_PORT',
+      'SMTP_FROM',
       'TOKEN_ENCRYPTION_KEY',
       'S3_ENDPOINT',
       'S3_REGION',
@@ -49,6 +54,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       throw new Error(
         `Invalid environment configuration: ${missing.join(', ')} must be configured explicitly in production`,
       );
+    }
+
+    const tokenEncryptionKey = Buffer.from(result.data.TOKEN_ENCRYPTION_KEY ?? '', 'base64');
+    if (tokenEncryptionKey.length !== 32) {
+      throw new Error(
+        'Invalid environment configuration: TOKEN_ENCRYPTION_KEY must be a base64-encoded 32-byte key',
+      );
+    }
+
+    if (!result.data.WEB_ORIGIN.startsWith('https://')) {
+      throw new Error('Invalid environment configuration: WEB_ORIGIN must use https in production');
     }
   }
 

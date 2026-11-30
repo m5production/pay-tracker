@@ -11,12 +11,14 @@ import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fa
 import { AppModule } from './app.module.js';
 import { ProblemDetailsFilter } from './common/http/problem-details.filter.js';
 import { type AppConfig, loadConfig } from './config/app-config.js';
+import { createRateLimitHook } from './security/rate-limit.js';
 
 export async function createApiApp(config?: AppConfig): Promise<NestFastifyApplication> {
   const resolvedConfig = config ?? loadConfig();
   const adapter = new FastifyAdapter({
     bodyLimit: 11_534_336,
     genReqId: () => randomUUID(),
+    trustProxy: 'loopback, linklocal, uniquelocal',
     logger: {
       level: resolvedConfig.LOG_LEVEL,
       redact: {
@@ -49,6 +51,8 @@ export async function createApiApp(config?: AppConfig): Promise<NestFastifyAppli
     credentials: true,
     origin: resolvedConfig.WEB_ORIGIN,
   });
+
+  app.getHttpAdapter().getInstance().addHook('onRequest', createRateLimitHook());
 
   return app;
 }

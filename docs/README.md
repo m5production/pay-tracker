@@ -12,6 +12,8 @@
 | [requirements/00-overview.md](requirements/00-overview.md) | Бизнес-требования (BRD), разбитые по доменам |
 | [issues-and-proposals.md](issues-and-proposals.md) | Вопросы и решения по ним |
 | [development-plan.md](development-plan.md) | План разработки backend с этапами и контролем выполнения |
+| [security-threat-model.md](security-threat-model.md) | Threat model backend и остаточные security risks |
+| [../deploy/production-operations.md](../deploy/production-operations.md) | Production deploy, controlled migrations, backup/restore и observability checklist |
 | [api-endpoint-inventory.md](api-endpoint-inventory.md) | Endpoint inventory и соглашения API для этапа 0 backend-плана |
 
 ## Обозначения

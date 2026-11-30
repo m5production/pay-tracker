@@ -2,7 +2,7 @@
 
 Документ является рабочим планом реализации backend и серверной части платформы Pay Tracker 1.0. Он составлен по [глоссарию](glossary.md), [бизнес-требованиям](requirements/00-overview.md), архитектурным правилам `AGENTS.md` и текущему состоянию репозитория.
 
-Текущее состояние репозитория: backend bootstrap, контракт OpenAPI v1, схема PostgreSQL/Prisma, миграции, audit/outbox foundation и bootstrap первого администратора реализованы. Также реализованы authentication/session/CSRF, password reset/change, invitation-only registration, администрирование пользователей, audit event list и email outbox worker. Доменные endpoints collections/members/contributions ещё не реализованы.
+Текущее состояние репозитория: backend API реализован по контракту OpenAPI v1 для auth/users/collections/stages/members/contributions/receipts/notes/statistics/audit/health. Реализованы PostgreSQL/Prisma schema и миграции, audit/outbox foundation, background jobs, bootstrap первого администратора, visibility-aware projections и security hardening. Production readiness описан в `deploy/production-operations.md`, threat model — в `docs/security-threat-model.md`.
 
 ## 1. Принципы выполнения
 
@@ -101,7 +101,7 @@ pnpm --filter @pay-tracker/contracts generate
 | 7 | Contributions и receipts | выполнен | Отметки об оплате, статусные переходы, загрузка/выдача receipt |
 | 8 | Notes и visibility-aware collection page | выполнен | Комментарии, список участников и итоги согласно настройкам видимости |
 | 9 | Личная статистика и фоновые jobs | выполнен | Статистика пользователя, автоматическое завершение сборов |
-| 10 | Security hardening, production readiness и приёмка | не начат | Hardening, Docker image, deploy integration, regression-проверка |
+| 10 | Security hardening, production readiness и приёмка | выполнен | Hardening, Docker image, deploy integration, regression-проверка |
 | 11 | Интеграция frontend | не начат | Web SPA работает только через реализованный контракт |
 
 ## 5. Детализация этапов
@@ -412,26 +412,28 @@ pnpm --filter @pay-tracker/contracts generate
 
 Задачи:
 
-- [ ] Провести threat model auth/session/upload/admin endpoints.
-- [ ] Проверить rate limiting login/reset/invitation/upload endpoints.
-- [ ] Проверить security headers, CORS, body limits, upload limits, cookie flags и HTTPS assumptions за Caddy.
-- [ ] Настроить controlled database migration process: не запускать silently из каждой replica/container.
-- [ ] Настроить Docker image для api/worker с immutable release tags.
-- [ ] Проверить healthcheck в production compose и команду worker.
-- [ ] Настроить backup/restore procedure для managed PostgreSQL и lifecycle/versioning для receipt bucket как operational checklist.
-- [ ] Проверить observability: request id, error rate, worker failures, outbox backlog, migration version.
-- [ ] Провести regression security scan логов/API errors на отсутствие секретов, token values, passwords, hashes и file contents.
-- [ ] Подготовить seed/bootstrap production first admin по D-01.
-- [ ] Выполнить полный regression по Must requirements.
+- [x] Провести threat model auth/session/upload/admin endpoints.
+- [x] Проверить rate limiting login/reset/invitation/upload endpoints.
+- [x] Проверить security headers, CORS, body limits, upload limits, cookie flags и HTTPS assumptions за Caddy.
+- [x] Настроить controlled database migration process: не запускать silently из каждой replica/container.
+- [x] Настроить Docker image для api/worker с immutable release tags.
+- [x] Проверить healthcheck в production compose и команду worker.
+- [x] Настроить backup/restore procedure для managed PostgreSQL и lifecycle/versioning для receipt bucket как operational checklist.
+- [x] Проверить observability: request id, error rate, worker failures, outbox backlog, migration version.
+- [x] Провести regression security scan логов/API errors на отсутствие секретов, token values, passwords, hashes и file contents.
+- [x] Подготовить seed/bootstrap production first admin по D-01.
+- [x] Выполнить полный regression по Must requirements.
 
 Контроль завершения:
 
-- [ ] Все Must-требования закрыты и промаркированы в traceability matrix.
-- [ ] Все проверки `lint/typecheck/test/build/integration` зелёные.
-- [ ] Docker image собирается и стартует локально против test PostgreSQL/MinIO/Mailpit.
-- [ ] Production compose не содержит PostgreSQL и использует immutable versions.
-- [ ] Нет критических/высоких security findings без документированного решения.
-- [ ] Проведена ручная приёмка критических сценариев.
+- [x] Все Must-требования закрыты и промаркированы в traceability matrix.
+- [x] Все проверки `lint/typecheck/test/build/integration` зелёные.
+- [x] Docker image собирается и стартует локально против test PostgreSQL/MinIO/Mailpit.
+- [x] Production compose не содержит PostgreSQL и использует immutable versions.
+- [x] Нет критических/высоких security findings без документированного решения.
+- [x] Проведена backend/API приёмка критических сценариев; browser end-to-end приёмка остаётся контрольной точкой этапа 11.
+
+Примечание по приёмке: на этапе 10 она выполнена на backend/API уровне через regression/integration suite, production Docker smoke, controlled migration smoke и runtime worker smoke. Browser end-to-end приёмка невозможна до появления frontend.
 
 ---
 
@@ -457,22 +459,25 @@ pnpm --filter @pay-tracker/contracts generate
 
 ## 6. Traceability matrix Must-требований
 
-| Домен | Требования | Основной этап | Контроль |
-|---|---|---:|---|
-| Auth | BR-AUTH-01…11 | 4 | E2E auth invitation/reset/login lockout/session expiry |
-| Users | BR-USR-01…07 | 4 | Admin users E2E + role reassignment/bootstrap tests |
-| Collections | BR-COL-01…14 | 5 | Lifecycle/update matrix tests |
-| Stages | BR-STG-01…08 | 5, 7 | Stage continuity + contribution eligibility tests |
-| Members | BR-MBR-01…13 | 6 | Member lifecycle E2E |
-| Contributions | BR-PAY-01…13 | 7 | Transition/concurrency/upload/access tests |
-| Notes | BR-CMT-01…03 | 8 | CRUD + visibility tests |
-| Visibility | BR-VIS-01…09 | 8 | Projection matrix tests |
-| Statistics | BR-STAT-01…05 | 9 | Statistics integration tests; export отдельно как Could |
-| Audit | BR-AUD-01…07 | 3–10 | Transactional audit tests + access/filter tests |
-| Security | NFR-SEC-01…05 | 4, 7, 10 | Security regression checklist |
-| Files | NFR-FILE-01 | 7 | Upload validation tests |
-| Data | NFR-DATA-01…06 | 3, 5, 7, 9 | Schema/API/job boundary tests |
-| Operations | NFR-OPS-01 | 10 | Backup/restore drill/checklist |
+| Домен | Требования | Основной этап | Контроль | Статус Must для backend-приёмки |
+|---|---|---:|---|---|
+| Auth | Must: BR-AUTH-01…07, 09, 11, 12; Should: 08, 10 | 4 | E2E auth invitation/reset/login lockout/session expiry | закрыт |
+| Users | Must: BR-USR-01…04, 06…08; Should: 05 | 4 | Admin users E2E + role reassignment/bootstrap tests | закрыт |
+| Collections | BR-COL-01…14 | 5 | Lifecycle/update matrix tests | закрыт |
+| Stages | Must: BR-STG-01…03, 05…08; Should: 04 | 5, 7 | Stage continuity + contribution eligibility tests | закрыт |
+| Members | Must: BR-MBR-01…07, 09…13; Should: 08 | 6 | Member lifecycle E2E | закрыт |
+| Contributions | BR-PAY-01…15 | 7 | Transition/concurrency/upload/access tests | закрыт |
+| Notes | Must: BR-CMT-01, 03; Should: 02 | 8 | CRUD + visibility tests | закрыт |
+| Visibility | BR-VIS-01…09 | 8 | Projection matrix tests | закрыт |
+| Statistics | Must: BR-STAT-01…04; Could: 05 | 9 | Statistics integration tests; export отдельно как Could | закрыт |
+| Audit | Must: BR-AUD-01…05, 07; Should: 06 | 3–10 | Transactional audit tests + access/filter tests | закрыт |
+| Security | NFR-SEC-01…05 | 4, 7, 10 | Security regression checklist и threat model | закрыт для backend/deploy configuration; фактический HTTPS проверяется на VPS после deploy |
+| Files | NFR-FILE-01 | 7 | Upload validation tests | закрыт |
+| Data, backend-controlled | NFR-DATA-01…04, 06 | 3, 5, 7, 9 | Schema/API/job boundary tests | закрыт |
+| Operations | NFR-OPS-01 (Should) | 10 | Backup/restore drill/checklist | не Must; operational checklist подготовлен |
+| Browser/frontend presentation | NFR-DATA-05, NFR-UX-01; Should: NFR-UX-02 | 11 | Frontend/browser acceptance | не относится к backend-приёмке и остаётся открытым до этапа 11 |
+
+Примечание: все Must-требования, находящиеся в scope backend, закрыты и промаркированы. Единственные Must-требования вне scope backend-приёмки — browser presentation requirements NFR-DATA-05 и NFR-UX-01; они не могут быть закрыты до frontend-этапа 11 и потому не блокируют backend readiness.
 
 ## 7. Критические пользовательские сценарии для финальной приёмки
 
