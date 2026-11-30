@@ -40,6 +40,79 @@ These rules are mandatory for all code in this repository. More specific rules l
 - Contribution statuses: `pending`, `confirmed`, `rejected`, `revoked`.
 - A receipt is visible only to the contribution author, moderators, and admins unless requirements explicitly expand access.
 
+## Commit and branch naming
+
+These rules apply only to new commits and branches; do not rewrite existing history to enforce them.
+
+### Commits
+
+Commit subjects must use this format:
+
+```text
+<type>(<scope>): <short summary>
+```
+
+Examples:
+
+```text
+feat(backend): implement contributions and receipts
+fix(frontend): correct contribution date validation
+hotfix(backend): fix receipt download authorization
+chore(deploy): update production environment template
+feat(docs): add backend development plan
+chore(docs): update stage completion status
+```
+
+Allowed types:
+
+- `feat` — new functionality, a new API, or new significant documentation.
+- `fix` — a defect fix during normal development.
+- `hotfix` — an urgent production fix.
+- `chore` — refactoring, tooling, dependencies, configuration, routine documentation edits, and changes without new user-facing functionality.
+
+Allowed scopes:
+
+- `backend` — `apps/api`.
+- `frontend` — `apps/web`.
+- `contracts` — `packages/contracts`.
+- `deploy` — `deploy` and Docker/deployment configuration.
+- `docs` — `docs`.
+- `repo` — root tooling, monorepo configuration, CI, and shared scripts.
+
+Commit rules:
+
+- Exactly one scope is required.
+- Prefer splitting changes that affect several areas into multiple commits.
+- If splitting is impractical, choose the scope of the primary part of the change.
+- Write the summary in lowercase imperative mood without a trailing period.
+- Type and scope are mandatory.
+
+### Branches
+
+Branch names must use this format:
+
+```text
+<type>/<scope>/<slug>
+```
+
+Examples:
+
+```text
+feat/backend/contributions-receipts
+fix/frontend/contribution-date-validation
+hotfix/backend/receipt-download-authorization
+chore/docs/update-development-plan
+```
+
+Branch rules:
+
+- Use the same type and scope vocabulary as commits.
+- The branch type reflects the primary purpose of the work.
+- Write the slug in lowercase kebab-case.
+- The slug briefly describes the intended result, not the work process.
+- Do not use spaces, uppercase letters, or underscores.
+- Keep the full branch name shorter than 60 characters when practical.
+
 ## Workflow
 
 - After changes, run at least `pnpm lint`. Once applications exist, also run `pnpm typecheck` and relevant tests.
