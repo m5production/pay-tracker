@@ -4,13 +4,28 @@
   "private": true,
   "type": "module",
   "devDependencies": {
+    "@hey-api/openapi-ts": "0.99.0",
     "@redocly/cli": "2.82.0",
     "openapi-typescript": "7.13.0",
     "typescript": "5.9.3"
   },
   "scripts": {
     "validate": "redocly lint openapi.yaml --config redocly.yaml",
-    "generate": "openapi-typescript openapi.yaml -o generated/openapi-types.ts",
+    "generate": "openapi-typescript openapi.yaml -o generated/openapi-types.ts && openapi-ts -i openapi.yaml -o generated/client -c @hey-api/client-fetch -s && tsc -p tsconfig.generated-client.json",
     "typecheck": "pnpm run generate && tsc -p tsconfig.json --noEmit"
+  },
+  "exports": {
+    ".": {
+      "types": "./generated/client-types/index.d.ts",
+      "default": "./generated/client/index.ts"
+    },
+    "./client": {
+      "types": "./generated/client-types/client.gen.d.ts",
+      "default": "./generated/client/client.gen.ts"
+    },
+    "./types": {
+      "types": "./generated/openapi-types.ts",
+      "default": "./generated/openapi-types.ts"
+    }
   }
 }

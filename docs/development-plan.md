@@ -447,21 +447,23 @@ pnpm --filter @pay-tracker/contracts generate
 
 Задачи:
 
-- [ ] Создать React 19 + Vite + TypeScript application в `apps/web` с exact pinned dependencies.
-- [ ] Настроить Mantine, TanStack Query, React Hook Form, Zod, routing, базовый responsive app shell и русскую локализацию интерфейса.
-- [ ] Настроить pragmatic FSD 2.x structure `app/pages/widgets/features/entities/shared`, public API slices и import boundaries.
-- [ ] Настроить Biome, Steiger, TypeScript typecheck и unit/component test infrastructure.
-- [ ] Добавить generation API types/client из `packages/contracts/openapi.yaml`; запретить ручное дублирование DTO.
-- [ ] Реализовать общий API transport: same-origin `/api/v1`, cookie credentials, CSRF header для mutations, обработка RFC 9457 Problem Details, безопасная query serialization и централизованное логирование без секретов.
-- [ ] Реализовать централизованные `shared/lib/dates` и `shared/lib/money`: calendar date boundaries, локальное отображение точных моментов начала/окончания приёма и integer minor units.
-- [ ] Настроить dev server/proxy для работы browser → local API без ручного копирования cookies/tokens.
+- [x] Создать React 19 + Vite + TypeScript application в `apps/web` с exact pinned dependencies.
+- [x] Настроить Mantine, TanStack Query, React Hook Form, Zod, routing, базовый responsive app shell и русскую локализацию интерфейса.
+- [x] Настроить pragmatic FSD 2.x structure `app/pages/widgets/features/entities/shared`, public API slices и import boundaries.
+- [x] Настроить Biome, Steiger, TypeScript typecheck и unit/component test infrastructure.
+- [x] Добавить generation API types/client из `packages/contracts/openapi.yaml`; запретить ручное дублирование DTO.
+- [x] Реализовать общий API transport: same-origin `/api/v1`, cookie credentials, CSRF header для mutations, обработка RFC 9457 Problem Details, безопасная query serialization и централизованное логирование без секретов.
+- [x] Реализовать централизованные `shared/lib/dates` и `shared/lib/money`: calendar date boundaries, локальное отображение точных моментов начала/окончания приёма и integer minor units.
+- [x] Настроить dev server/proxy для работы browser → local API без ручного копирования cookies/tokens.
 
 Контроль завершения:
 
-- [ ] `apps/web` запускается против local dev API.
-- [ ] Generated OpenAPI types используются хотя бы в smoke session/profile query.
-- [ ] Нет ручных дубликатов API DTO и auth tokens в `localStorage`.
-- [ ] Biome/Steiger/typecheck/unit tests/production build frontend зелёные.
+- [x] `apps/web` запускается против local dev API.
+- [x] Generated OpenAPI types используются хотя бы в smoke session/profile query.
+- [x] Нет ручных дубликатов API DTO и auth tokens в `localStorage`.
+- [x] Biome/Steiger/typecheck/unit tests/production build frontend зелёные.
+
+Примечание по реализации: API types и operation-based fetch client генерируются из `packages/contracts/openapi.yaml` через `openapi-typescript` и `@hey-api/openapi-ts`; generated artifacts не коммитятся и пересоздаются scripts `generate/typecheck/test/build`. Implementation generated client проверяется отдельным tolerant tsconfig, а frontend использует generated declaration files без ослабления собственного `exactOptionalPropertyTypes`.
 
 #### 11.2. Authentication, session и личный профиль
 

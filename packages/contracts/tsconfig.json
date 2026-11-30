@@ -1,9 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "noEmit": true
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "lib": ["ES2024", "DOM", "DOM.Iterable"]
   },
-  "include": ["generated/**/*.ts"]
+  "include": ["generated/openapi-types.ts", "generated/client-types/**/*.d.ts"]
 }

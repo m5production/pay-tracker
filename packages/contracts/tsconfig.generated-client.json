@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "exactOptionalPropertyTypes": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "noEmit": false,
+    "outDir": "generated/client-types",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"]
+  },
+  "include": ["generated/client/**/*.ts"]
+}

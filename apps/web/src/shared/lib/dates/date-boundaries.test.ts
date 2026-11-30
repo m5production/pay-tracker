@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  calendarDateEndExclusiveUtc,
+  calendarDateStartUtc,
+  formatAcceptanceWindowHint,
+  formatLocalDateTime,
+  parseCalendarDate,
+} from './date-boundaries';
+
+describe('calendar date boundaries', () => {
+  it('parses only valid calendar dates', () => {
+    expect(parseCalendarDate('2026-02-28')).toEqual({ year: 2026, month: 2, day: 28 });
+    expect(parseCalendarDate('2026-02-30')).toBeNull();
+    expect(parseCalendarDate('30.11.2026')).toBeNull();
+  });
+
+  it('uses UTC midnight and exclusive next-day end for date-only values', () => {
+    expect(calendarDateStartUtc('2026-11-30').toISOString()).toBe('2026-11-30T00:00:00.000Z');
+    expect(calendarDateEndExclusiveUtc('2026-11-30').toISOString()).toBe(
+      '2026-12-01T00:00:00.000Z',
+    );
+  });
+
+  it('formats exact acceptance boundaries in the user time zone', () => {
+    expect(formatAcceptanceWindowHint('2026-11-30', '2026-11-30', 'Europe/Moscow')).toBe(
+      'приём с 03:00, 30 ноября до 02:59, 1 декабря',
+    );
+  });
+
+  it('formats timestamps in local time with time first', () => {
+    expect(formatLocalDateTime('2026-11-30T21:30:00.000Z', 'UTC')).toBe('21:30, 30 ноября');
+  });
+});
