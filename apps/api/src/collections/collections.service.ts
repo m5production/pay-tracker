@@ -23,6 +23,7 @@ import {
   UserRole,
   UserStatus,
 } from '../generated/prisma/client.js';
+import { collectionDetailsProjection, collectionListProjection } from './collection-projection.js';
 import {
   buildCreatedStagePlan,
   buildDeletedStagePlan,
@@ -93,7 +94,6 @@ export const stagePreviewSchema = z.object({
 export const stageUpsertSchema = stageInputSchema;
 
 type Tx = Prisma.TransactionClient;
-type CollectionWithStages = Collection & { stages?: Stage[] };
 
 function badRequest(message: string): never {
   throw new BadRequestException({ code: 'validation_failed', message });
@@ -116,36 +116,6 @@ function serializeStage(stage: Stage) {
     deletedAt: stage.deletedAt,
   };
 }
-function serializeCollection(collection: CollectionWithStages, memberCount = 0) {
-  return {
-    id: collection.id,
-    title: collection.title,
-    goal: collection.goal,
-    description: collection.description,
-    startDate: dateString(collection.startDate),
-    endDate: dateString(collection.endDate),
-    type: collection.type,
-    amountType: collection.amountType,
-    fixedAmountMinor: collection.fixedAmountMinor,
-    paymentMethods: collection.paymentMethods,
-    requireReceipt: collection.requireReceipt,
-    access: collection.access,
-    visibility: {
-      members: collection.visibilityMembers,
-      amounts: collection.visibilityAmounts,
-      comments: collection.visibilityComments,
-    },
-    status: collection.status,
-    authorUserId: collection.authorUserId,
-    memberCount,
-    createdAt: collection.createdAt,
-    updatedAt: collection.updatedAt,
-    completedAt: collection.completedAt,
-    cancelledAt: collection.cancelledAt,
-    ...(collection.stages ? { stages: collection.stages.map(serializeStage) } : {}),
-  };
-}
-
 function normalizeVisibility(input: { members: boolean; amounts: boolean; comments: boolean }) {
   return {
     members: input.members,
@@ -197,23 +167,31 @@ async function activeStages(tx: Tx, collectionId: string): Promise<Stage[]> {
   });
 }
 
-async function details(tx: Tx, collection: Collection) {
-  const [stages, memberCount] = await Promise.all([
-    activeStages(tx, collection.id),
-    tx.collectionMember.count({
-      where: { collectionId: collection.id, status: MemberStatus.active },
-    }),
-  ]);
-  return {
-    ...serializeCollection({ ...collection, stages }, memberCount),
-    totals: {
-      confirmedAmountMinor: 0,
-      pendingAmountMinor: 0,
-      paidMemberCount: 0,
-      unpaidMemberCount: memberCount,
-      stages: [],
+async function details(tx: Tx, user: User, collection: Collection) {
+  const withRelations = await tx.collection.findUniqueOrThrow({
+    where: { id: collection.id },
+    include: {
+      stages: {
+        where: { deletedAt: null },
+        orderBy: { sequence: 'asc' },
+      },
+      members: {
+        include: { user: true },
+        orderBy: { createdAt: 'asc' },
+      },
+      contributions: {
+        orderBy: { createdAt: 'asc' },
+        include: {
+          receipt: true,
+          notes: {
+            where: { deletedAt: null },
+            orderBy: { createdAt: 'asc' },
+          },
+        },
+      },
     },
-  };
+  });
+  return collectionDetailsProjection(user, withRelations);
 }
 
 function assertModeratorOrAdmin(user: User): void {
@@ -447,6 +425,7 @@ export class CollectionsService {
         tx.collection.count({ where }),
         tx.collection.findMany({
           where,
+          include: { members: { where: { userId: user.id }, take: 1 } },
           orderBy: { createdAt: 'desc' },
           skip: (query.page - 1) * query.pageSize,
           take: query.pageSize,
@@ -454,12 +433,14 @@ export class CollectionsService {
       ]);
       const items = await Promise.all(
         rows.map(async (row) =>
-          serializeCollection(
-            row,
-            await tx.collectionMember.count({
+          collectionListProjection({
+            collection: row,
+            membership: row.members[0],
+            user,
+            memberCount: await tx.collectionMember.count({
               where: { collectionId: row.id, status: MemberStatus.active },
             }),
-          ),
+          }),
         ),
       );
       return { items, page: query.page, pageSize: query.pageSize, totalItems };
@@ -544,7 +525,7 @@ export class CollectionsService {
         collectionId: collection.id,
         after: collectionSnapshot(collection, stages),
       });
-      return details(tx, collection);
+      return details(tx, actor, collection);
     });
   }
 
@@ -563,7 +544,7 @@ export class CollectionsService {
             membership?.status === MemberStatus.active ||
             (collection.type === CollectionType.staged && membership !== null)));
       if (!visible) notFound();
-      return details(tx, collection);
+      return details(tx, user, collection);
     });
   }
 
@@ -745,7 +726,7 @@ export class CollectionsService {
           after: diff.after as Prisma.InputJsonValue,
         });
       }
-      return details(tx, collection);
+      return details(tx, actor, collection);
     });
   }
 
@@ -794,7 +775,7 @@ export class CollectionsService {
         before: { status: before.status },
         after: { status: collection.status },
       });
-      return details(tx, collection);
+      return details(tx, actor, collection);
     });
   }
 

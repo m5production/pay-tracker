@@ -66,18 +66,29 @@ function dayString(value: Date): string {
 function mime(type: ReceiptContentType): string {
   return type.replace('_', '/');
 }
-function serialize(contribution: WithReceipt) {
-  return {
+function serialize(
+  contribution: WithReceipt,
+  options: { showAmount?: boolean; showReceipt?: boolean } = {},
+) {
+  const showAmount = options.showAmount ?? true;
+  const showReceipt = options.showReceipt ?? true;
+  const result: Record<string, unknown> = {
     id: contribution.id,
     collectionId: contribution.collectionId,
     stageId: contribution.stageId,
     memberId: contribution.memberId,
     userId: contribution.userId,
-    amountMinor: contribution.amountMinor,
     paymentMethod: contribution.paymentMethod,
     paymentDate: dayString(contribution.paymentDate),
     status: contribution.status,
-    receipt: contribution.receipt
+    createdAt: contribution.createdAt,
+    createdByUserId: contribution.createdByUserId,
+    statusChangedAt: contribution.statusChangedAt,
+    statusChangedByUserId: contribution.statusChangedByUserId,
+  };
+  if (showAmount) result.amountMinor = contribution.amountMinor;
+  if (showReceipt) {
+    result.receipt = contribution.receipt
       ? {
           id: contribution.receipt.id,
           fileName: contribution.receipt.fileName,
@@ -85,12 +96,9 @@ function serialize(contribution: WithReceipt) {
           contentType: mime(contribution.receipt.contentType),
           createdAt: contribution.receipt.createdAt,
         }
-      : null,
-    createdAt: contribution.createdAt,
-    createdByUserId: contribution.createdByUserId,
-    statusChangedAt: contribution.statusChangedAt,
-    statusChangedByUserId: contribution.statusChangedByUserId,
-  };
+      : null;
+  }
+  return result;
 }
 function assertLifecycle(actor: User, collection: Collection): void {
   const today = utcToday();
@@ -137,6 +145,13 @@ async function visibleContribution(
     where: { collectionId: collection.id, userId: user.id },
   });
   if (member?.status === MemberStatus.removed && collection.type === CollectionType.regular)
+    return false;
+  if (
+    member?.status === MemberStatus.removed &&
+    collection.type === CollectionType.staged &&
+    member.removedAt &&
+    contribution.createdAt > member.removedAt
+  )
     return false;
   if (contribution.userId === user.id) return true;
   return Boolean(collection.visibilityMembers && member?.status === MemberStatus.active);
@@ -197,9 +212,11 @@ export class ContributionsService {
       ]);
       return {
         items: items.map((item) => {
-          const serialized = serialize(item);
-          if (user.role === UserRole.user && item.userId !== user.id) serialized.receipt = null;
-          return serialized;
+          const own = item.userId === user.id;
+          return serialize(item, {
+            showAmount: privileged || own || collection.visibilityAmounts,
+            showReceipt: privileged || own,
+          });
         }),
         page: query.page,
         pageSize: query.pageSize,
@@ -401,21 +418,22 @@ export class ContributionsService {
       const collection = await tx.collection.findUniqueOrThrow({
         where: { id: contribution.collectionId },
       });
-      const serialized = serialize(contribution);
-      if (user.role === UserRole.user && contribution.userId !== user.id) serialized.receipt = null;
+      const own = contribution.userId === user.id;
+      const serialized = serialize(contribution, {
+        showAmount: user.role !== UserRole.user || own || collection.visibilityAmounts,
+        showReceipt: user.role !== UserRole.user || own,
+      });
       const canSeeNotes =
         user.role !== UserRole.user ||
         contribution.userId === user.id ||
         collection.visibilityComments;
-      const notes = canSeeNotes
-        ? await tx.note.findMany({
-            where: { contributionId: id, deletedAt: null },
-            orderBy: { createdAt: 'asc' },
-          })
-        : [];
-      return {
-        ...serialized,
-        notes: notes.map((note) => ({
+      const result: Record<string, unknown> = { ...serialized };
+      if (canSeeNotes) {
+        const notes = await tx.note.findMany({
+          where: { contributionId: id, deletedAt: null },
+          orderBy: { createdAt: 'asc' },
+        });
+        result.notes = notes.map((note) => ({
           id: note.id,
           contributionId: note.contributionId,
           body: note.body,
@@ -423,8 +441,9 @@ export class ContributionsService {
           createdAt: note.createdAt,
           updatedAt: note.updatedAt,
           deletedAt: note.deletedAt,
-        })),
-      };
+        }));
+      }
+      return result;
     });
   }
 

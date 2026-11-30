@@ -7,6 +7,7 @@ import { CollectionsModule } from './collections/collections.module.js';
 import { AppConfigModule } from './config/app-config.module.js';
 import { ContributionsModule } from './contributions/contributions.module.js';
 import { HealthModule } from './health/health.module.js';
+import { NotesModule } from './notes/notes.module.js';
 import { ReceiptsModule } from './receipts/receipts.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -19,6 +20,7 @@ import { UsersModule } from './users/users.module.js';
     AuthModule,
     UsersModule,
     ContributionsModule,
+    NotesModule,
     ReceiptsModule,
     HealthModule,
   ],

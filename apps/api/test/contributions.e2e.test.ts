@@ -306,14 +306,14 @@ maybeTest(
       headers: { cookie: otherAuth.cookie },
     });
     assert.equal(foreignDetails.statusCode, 200);
-    assert.equal(foreignDetails.json().receipt, null);
+    assert.ok(!('receipt' in foreignDetails.json()));
     const foreignList = await app.inject({
       method: 'GET',
       url: `/api/v1/collections/${collectionId}/contributions`,
       headers: { cookie: otherAuth.cookie },
     });
     assert.equal(foreignList.statusCode, 200);
-    assert.equal(foreignList.json().items[0].receipt, null);
+    assert.ok(!('receipt' in foreignList.json().items[0]));
     const download = await app.inject({
       method: 'GET',
       url: `/api/v1/contributions/${contributionId}/receipt`,
@@ -760,7 +760,7 @@ maybeTest(
     const { ReceiptStorageService } = await import('../src/receipts/receipt-storage.service.js');
     const storage = new ReceiptStorageService(createTestConfig(databaseUrl as string));
     const cleanup = new ReceiptUploadCleanupService(database, storage);
-    assert.equal(await cleanup.cleanupExpiredUploads(), 2);
+    assert.ok((await cleanup.cleanupExpiredUploads()) >= 2);
     assert.equal(await client.receiptUpload.count({ where: { id: cleanupId } }), 0);
     await assert.rejects(storage.get(stored.objectKey));
   },

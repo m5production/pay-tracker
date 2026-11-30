@@ -378,7 +378,7 @@ paths:
       tags: [collections]
       operationId: listCollections
       summary: List collections visible to the current user
-      description: Open active collections are visible to all users. Closed collections are visible only to members, former staged-collection members, moderators and admins. Drafts are visible only to moderators and admins.
+      description: Open non-draft collections are visible to all users. Closed collections are visible only to members, former staged-collection members, moderators and admins. Drafts are visible only to moderators and admins.
       security: [ { cookieAuth: [] } ]
       parameters:
         - { $ref: '#/components/parameters/Page' }
@@ -410,7 +410,7 @@ paths:
       tags: [collections]
       operationId: getCollection
       summary: Get a visibility-aware collection card
-      description: The response depends on role, membership and visibility settings. Inaccessible private resources return 404.
+      description: The response depends on role, membership and visibility settings. Restricted fields are omitted rather than nulled when their absence means hidden information. Inaccessible private resources return 404.
       security: [ { cookieAuth: [] } ]
       parameters: [ { $ref: '#/components/parameters/CollectionId' } ]
       responses:
@@ -1228,7 +1228,8 @@ components:
         comments: { type: boolean }
     Collection:
       type: object
-      required: [id, title, goal, description, startDate, endDate, type, amountType, fixedAmountMinor, paymentMethods, requireReceipt, access, visibility, status, authorUserId, memberCount, createdAt, updatedAt, completedAt, cancelledAt]
+      required: [id, title, goal, description, startDate, endDate, type, amountType, fixedAmountMinor, paymentMethods, status, memberCount]
+      description: Visibility-dependent collection projection. Administrative fields are present only when the current user is allowed to see them; public non-member projections contain only the general information allowed by BR-VIS-07.
       properties:
         id: { $ref: '#/components/schemas/Uuid' }
         title: { type: string, minLength: 1, maxLength: 200 }
@@ -1244,16 +1245,16 @@ components:
           minItems: 1
           uniqueItems: true
           items: { $ref: '#/components/schemas/PaymentMethod' }
-        requireReceipt: { type: boolean }
-        access: { $ref: '#/components/schemas/CollectionAccess' }
-        visibility: { $ref: '#/components/schemas/VisibilitySettings' }
+        requireReceipt: { type: boolean, description: Omitted in public non-member projections. }
+        access: { $ref: '#/components/schemas/CollectionAccess', description: Omitted in public non-member projections. }
+        visibility: { $ref: '#/components/schemas/VisibilitySettings', description: Omitted in public non-member projections. }
         status: { $ref: '#/components/schemas/CollectionStatus' }
-        authorUserId: { $ref: '#/components/schemas/Uuid' }
+        authorUserId: { $ref: '#/components/schemas/Uuid', description: Omitted in public non-member projections. }
         memberCount: { type: integer, minimum: 0 }
-        createdAt: { $ref: '#/components/schemas/DateTime' }
-        updatedAt: { $ref: '#/components/schemas/DateTime' }
-        completedAt: { type: [string, "null"], format: date-time }
-        cancelledAt: { type: [string, "null"], format: date-time }
+        createdAt: { $ref: '#/components/schemas/DateTime', description: Omitted in public non-member projections. }
+        updatedAt: { $ref: '#/components/schemas/DateTime', description: Omitted in public non-member projections. }
+        completedAt: { type: [string, "null"], format: date-time, description: Omitted in public non-member projections. }
+        cancelledAt: { type: [string, "null"], format: date-time, description: Omitted in public non-member projections. }
     CollectionDetails:
       allOf:
         - $ref: '#/components/schemas/Collection'
@@ -1266,7 +1267,13 @@ components:
               type: array
               description: Present only when the current user may see member details.
               items: { $ref: '#/components/schemas/Member' }
-            totals: { $ref: '#/components/schemas/CollectionTotals' }
+            contributions:
+              type: array
+              description: Contributions visible to the current user. Amounts, receipt metadata and notes inside each item are included only when allowed for that user.
+              items: { $ref: '#/components/schemas/ContributionDetails' }
+            totals:
+              $ref: '#/components/schemas/CollectionTotals'
+              description: Present to moderators/admins and participants/former staged-collection members. Amount fields are omitted when amount visibility is disabled; paid/unpaid counts remain visible to participants.
             pendingContributions:
               type: array
               description: Present to moderators/admins only.
@@ -1426,18 +1433,19 @@ components:
 
     Contribution:
       type: object
-      required: [id, collectionId, stageId, memberId, userId, amountMinor, paymentMethod, paymentDate, status, receipt, createdAt, createdByUserId, statusChangedAt, statusChangedByUserId]
+      required: [id, collectionId, stageId, memberId, userId, paymentMethod, paymentDate, status, createdAt, createdByUserId, statusChangedAt, statusChangedByUserId]
       properties:
         id: { $ref: '#/components/schemas/Uuid' }
         collectionId: { $ref: '#/components/schemas/Uuid' }
         stageId: { type: [string, "null"], format: uuid }
         memberId: { $ref: '#/components/schemas/Uuid' }
         userId: { $ref: '#/components/schemas/Uuid' }
-        amountMinor: { $ref: '#/components/schemas/AmountMinor' }
+        amountMinor: { $ref: '#/components/schemas/AmountMinor', description: Omitted when the current user may see the payment status but not the amount of another participant. }
         paymentMethod: { $ref: '#/components/schemas/PaymentMethod' }
         paymentDate: { $ref: '#/components/schemas/Date' }
         status: { $ref: '#/components/schemas/ContributionStatus' }
         receipt:
+          description: Null when the contribution has no receipt. Omitted entirely when receipt metadata is hidden from the current user.
           anyOf:
             - $ref: '#/components/schemas/ReceiptMetadata'
             - type: 'null'

@@ -99,7 +99,7 @@ pnpm --filter @pay-tracker/contracts generate
 | 5 | Сборы и этапы | выполнен | CRUD/жизненный цикл collection и stage с доменными ограничениями |
 | 6 | Участники сборов | выполнен | Управление member, исключение/возврат, первый этап участия |
 | 7 | Contributions и receipts | выполнен | Отметки об оплате, статусные переходы, загрузка/выдача receipt |
-| 8 | Notes и visibility-aware collection page | не начат | Комментарии, список участников и итоги согласно настройкам видимости |
+| 8 | Notes и visibility-aware collection page | выполнен | Комментарии, список участников и итоги согласно настройкам видимости |
 | 9 | Личная статистика и фоновые jobs | не начат | Статистика пользователя, автоматическое завершение сборов |
 | 10 | Security hardening, production readiness и приёмка | не начат | Hardening, Docker image, deploy integration, regression-проверка |
 | 11 | Интеграция frontend | не начат | Web SPA работает только через реализованный контракт |
@@ -356,25 +356,25 @@ pnpm --filter @pay-tracker/contracts generate
 
 Задачи:
 
-- [ ] Реализовать add/edit/soft delete note для contribution.
-- [ ] Хранить предыдущие версии note только через audit before/after, не дублируя бизнес-таблицы без необходимости.
-- [ ] Реализовать collection list endpoint с фильтрацией доступных collections по роли/участию/видимости.
-- [ ] Реализовать collection detail endpoint, который возвращает разные projection для admin/moderator/member/former member/public non-member.
-- [ ] Реализовать видимость участников, сумм и комментариев строго по BR-VIS-02…06.
-- [ ] Реализовать public non-member projection строго по BR-VIS-07 без участников, статусов, сумм, итогов и комментариев.
-- [ ] Реализовать totals block: confirmed amount, pending amount, paid/unpaid counts, per-stage totals для staged.
-- [ ] Реализовать pending review list для moderator/admin.
-- [ ] Запретить утечку hidden members/amounts через ordering, counts, metadata, notes или ошибки.
-- [ ] Писать add/edit/delete note в audit log.
+- [x] Реализовать add/edit/soft delete note для contribution.
+- [x] Хранить предыдущие версии note только через audit before/after, не дублируя бизнес-таблицы без необходимости.
+- [x] Реализовать collection list endpoint с фильтрацией доступных collections по роли/участию/видимости.
+- [x] Реализовать collection detail endpoint, который возвращает разные projection для admin/moderator/member/former member/public non-member.
+- [x] Реализовать видимость участников, сумм и комментариев строго по BR-VIS-02…06.
+- [x] Реализовать public non-member projection строго по BR-VIS-07 без участников, статусов, сумм, итогов и комментариев.
+- [x] Реализовать totals block: confirmed amount, pending amount, paid/unpaid counts, per-stage totals для staged.
+- [x] Реализовать pending review list для moderator/admin.
+- [x] Запретить утечку hidden members/amounts через ordering, counts, metadata, notes или ошибки.
+- [x] Писать add/edit/delete note в audit log.
 
 Контроль завершения по требованиям: BR-CMT-01…03, BR-VIS-01…09.
 
 Проверки:
 
-- [ ] Matrix tests видимости: participants visibility off/on, amounts visibility off/on, comments visibility off/on.
-- [ ] Tests проекций для admin, moderator, member, former member one-time, former member staged, public non-member.
-- [ ] Contract tests гарантируют отсутствие запрещённых полей в restricted projection.
-- [ ] Totals tests: в итоги входят только confirmed contributions; pending показываются отдельно.
+- [x] Matrix tests видимости: participants visibility off/on, amounts visibility off/on, comments visibility off/on.
+- [x] Tests проекций для admin, moderator, member, former member one-time, former member staged, public non-member.
+- [x] Contract tests гарантируют отсутствие запрещённых полей в restricted projection.
+- [x] Totals tests: в итоги входят только confirmed contributions; pending показываются отдельно.
 
 ---
 
