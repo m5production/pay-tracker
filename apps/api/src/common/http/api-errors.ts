@@ -29,6 +29,14 @@ export function conflict(
   throw new ConflictException({ code: 'conflict', message });
 }
 
+export function lastAdminRequired(message = 'The last active admin must be preserved'): never {
+  throw new ConflictException({ code: 'last_admin_required', message });
+}
+
+export function emailAlreadyUsed(message = 'Email is already used'): never {
+  throw new ConflictException({ code: 'email_already_used', message });
+}
+
 export function invalidStateTransition(message = 'Invalid state transition'): never {
   throw new ConflictException({ code: 'invalid_state_transition', message });
 }

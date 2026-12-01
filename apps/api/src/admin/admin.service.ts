@@ -2,7 +2,12 @@ import { Inject, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { generateOpaqueToken, hashOpaqueToken } from '../auth/token.js';
 import { serializeUser } from '../auth/user-serializer.js';
-import { conflict, notFound } from '../common/http/api-errors.js';
+import {
+  conflict,
+  emailAlreadyUsed,
+  lastAdminRequired,
+  notFound,
+} from '../common/http/api-errors.js';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
 import { UnitOfWorkService } from '../database/unit-of-work.service.js';
 import {
@@ -143,7 +148,7 @@ export class AdminService {
           },
           select: { id: true },
         });
-        if (duplicate) conflict('Email is already used');
+        if (duplicate) emailAlreadyUsed();
       }
 
       const user = await tx.user.update({
@@ -180,7 +185,7 @@ export class AdminService {
         const activeAdmins = await tx.user.count({
           where: { role: UserRole.admin, status: UserStatus.active, deletedAt: null },
         });
-        if (activeAdmins <= 1) conflict('The last active admin cannot be demoted');
+        if (activeAdmins <= 1) lastAdminRequired('The last active admin cannot be demoted');
       }
 
       const user = await tx.user.update({ where: { id: userId }, data: { role: input.role } });
@@ -209,7 +214,7 @@ export class AdminService {
         const activeAdmins = await tx.user.count({
           where: { role: UserRole.admin, status: UserStatus.active, deletedAt: null },
         });
-        if (activeAdmins <= 1) conflict('The last active admin cannot be deleted');
+        if (activeAdmins <= 1) lastAdminRequired('The last active admin cannot be deleted');
       }
 
       const now = new Date();
@@ -306,7 +311,7 @@ export class AdminService {
         existingUser &&
         (existingUser.status !== UserStatus.invited || existingUser.deletedAt !== null)
       ) {
-        conflict('A user with this email already exists');
+        emailAlreadyUsed('A user with this email already exists');
       }
 
       if (!existingUser) {
