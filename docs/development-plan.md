@@ -102,7 +102,7 @@ pnpm --filter @pay-tracker/contracts generate
 | 8 | Notes и visibility-aware collection page | выполнен | Комментарии, список участников и итоги согласно настройкам видимости |
 | 9 | Личная статистика и фоновые jobs | выполнен | Статистика пользователя, автоматическое завершение сборов |
 | 10 | Security hardening, production readiness и приёмка | выполнен | Hardening, Docker image, deploy integration, regression-проверка |
-| 11 | Интеграция frontend | не начат | Web SPA работает только через реализованный контракт |
+| 11 | Интеграция frontend | в работе | Web SPA работает только через реализованный контракт |
 
 ## 5. Детализация этапов
 
@@ -494,18 +494,20 @@ pnpm --filter @pay-tracker/contracts generate
 
 Задачи:
 
-- [ ] Реализовать admin navigation и role-based UI guard только как UX-filter.
-- [ ] Реализовать users list с фильтрами, пагинацией, detail view и состояниями active/deleted.
-- [ ] Реализовать редактирование имени/email, переназначение роли `user/moderator/admin`, soft delete и restore.
-- [ ] Корректно отображать backend-ошибку защиты последнего активного администратора.
-- [ ] Реализовать invitations list/create/resend/revoke с состояниями pending/accepted/revoked/expired.
-- [ ] Показывать только данные, реально возвращаемые backend; не восстанавливать скрытую информацию из indirect metadata.
+- [x] Реализовать admin navigation и role-based UI guard только как UX-filter.
+- [x] Реализовать users list с фильтрами, пагинацией, detail view и состояниями active/deleted.
+- [x] Реализовать редактирование имени/email, переназначение роли `user/moderator/admin`, soft delete и restore.
+- [x] Корректно отображать backend-ошибку защиты последнего активного администратора.
+- [x] Реализовать invitations list/create/resend/revoke с состояниями pending/accepted/revoked/expired.
+- [x] Показывать только данные, реально возвращаемые backend; не восстанавливать скрытую информацию из indirect metadata.
 
 Контроль завершения:
 
 - [ ] Admin может выполнить invitation → acceptance → user management сценарий полностью в browser.
-- [ ] Не-admin не видит admin actions, а прямой переход на route корректно обрабатывается backend `403`.
-- [ ] Tests покрывают role reassignment, delete/restore, last-admin error и invitation actions.
+- [x] Не-admin не видит admin actions, а прямой переход на route корректно обрабатывается backend `403`.
+- [x] Tests покрывают role reassignment, delete/restore, last-admin error и invitation actions.
+
+Примечание по реализации: admin pages `admin-users`, `admin-user`, `admin-invitations` загружаются lazy; общие role/status labels, badges и admin user query keys вынесены в `entities/user`, повторяющиеся confirm dialog и pagination с русскими aria-label — в `shared/ui`, фильтры и страница хранятся в URL search params через `shared/lib/search-params`. Admin navigation показывается только admin как UX-filter; прямой переход на admin route выполняет запрос и показывает backend `403 forbidden`. Для различения ошибок без разбора `detail` контракт дополнен machine-readable codes `last_admin_required` (delete/demote последнего активного admin) и `email_already_used` (admin profile update и create invitation); backend возвращает их, unit tests проверяют code. `email_already_used` отображается как ошибка поля e-mail. Browser-приёмка сценария invitation → acceptance → user management против real API выполняется вручную admin-учётной записью dev-окружения.
 
 #### 11.4. Collections и stages UI
 
