@@ -43,6 +43,8 @@
 | `unsupported_media_type` | 415 | Недопустимый тип receipt/content type |
 | `rate_limited` | 429 | Слишком много попыток |
 | `readiness_check_failed` | 503 | API запущен, но критические зависимости недоступны |
+| `invitation_token_invalid` | 400 | Invitation token недействителен, истёк или уже не может быть использован |
+| `password_reset_token_invalid` | 400 | Password reset token недействителен, истёк или уже использован |
 | `internal_error` | 500 | Непредвиденная ошибка без раскрытия internals |
 
 ## 3. Endpoint inventory

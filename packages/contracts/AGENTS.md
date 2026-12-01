@@ -19,6 +19,7 @@
 ## Errors and security
 
 - Describe errors as RFC 9457 Problem Details (`application/problem+json`) with a machine-readable `code`.
+- If the client must distinguish semantically different failures, provide distinct machine-readable `code` values or explicitly documented structured error fields. Human-readable `detail` is not a stable branching contract for frontend behavior.
 - Do not describe or return stack traces, internal SQL, secrets, passwords, or token values.
 - Reflect authorization semantics in the contract: authenticated endpoints and role/member restrictions must be clear from operation descriptions/security.
 - For create contribution, provide an idempotency mechanism (`Idempotency-Key` header or equivalent) so retries cannot create duplicate contributions.

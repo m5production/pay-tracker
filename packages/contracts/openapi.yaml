@@ -1007,7 +1007,7 @@ components:
       type: apiKey
       in: header
       name: X-CSRF-Token
-      description: CSRF token returned by login, invitation acceptance or GET /auth/session. Required for cookie-authenticated mutations.
+      description: CSRF token returned by login, invitation acceptance or GET /auth/session. Required for cookie-authenticated mutations. Requests rejected with csrf_token_invalid are rejected before the business operation is executed, so the client may refresh the session and retry the mutation once.
 
   parameters:
     Page:
@@ -1083,7 +1083,7 @@ components:
         status: { type: integer, minimum: 400, maximum: 599 }
         code:
           type: string
-          enum: [validation_failed, unauthenticated, csrf_token_invalid, forbidden, not_found, conflict, duplicate_active_contribution, invalid_state_transition, idempotency_key_required, payload_too_large, unsupported_media_type, rate_limited, readiness_check_failed, internal_error]
+          enum: [validation_failed, unauthenticated, csrf_token_invalid, forbidden, not_found, conflict, duplicate_active_contribution, invalid_state_transition, idempotency_key_required, payload_too_large, unsupported_media_type, rate_limited, readiness_check_failed, invitation_token_invalid, password_reset_token_invalid, internal_error]
         detail: { type: string }
         errors:
           type: array
