@@ -515,20 +515,20 @@ pnpm --filter @pay-tracker/contracts generate
 
 Задачи:
 
-- [ ] Реализовать visibility-aware collections list и detail page на основе серверных projections.
-- [ ] Реализовать создание draft regular/staged collection, редактирование разрешённых полей и ограничения locked fields после `startDate` как UX-filter.
-- [ ] Реализовать publish/complete/cancel actions с confirmation dialogs и обработкой `409` concurrent transition.
-- [ ] Реализовать stage editor: добавление/изменение/удаление будущих этапов, суммы в minor units, непрерывность и границы дат.
-- [ ] Реализовать weekly/monthly stage preview перед применением разбивки.
-- [ ] Рядом с датами сбора и этапов показывать точный момент начала/окончания приёма в часовом поясе пользователя по NFR-UX-02.
-- [ ] Сделать формы и detail page адаптивными для мобильных браузеров.
-- [ ] Настроить precise TanStack Query invalidation для collection list/detail/stage-dependent данных.
+- [x] Реализовать visibility-aware collections list и detail page на основе серверных projections.
+- [x] Реализовать создание draft regular/staged collection, редактирование разрешённых полей и ограничения locked fields после `startDate` как UX-filter.
+- [x] Реализовать publish/complete/cancel actions с confirmation dialogs и обработкой `409` concurrent transition.
+- [x] Реализовать stage editor: добавление/изменение/удаление будущих этапов, суммы в minor units, непрерывность и границы дат.
+- [x] Реализовать weekly/monthly stage preview перед применением разбивки.
+- [x] Рядом с датами сбора и этапов показывать точный момент начала/окончания приёма в часовом поясе пользователя по NFR-UX-02.
+- [x] Сделать формы и detail page адаптивными для мобильных браузеров.
+- [x] Настроить precise TanStack Query invalidation для collection list/detail/stage-dependent данных.
 
 Контроль завершения:
 
-- [ ] В browser работает `create draft → edit → stage preview/edit → publish → complete/cancel`.
-- [ ] Невозможные по состоянию actions скрыты/недоступны в UI, а backend `403/409/422` корректно отображаются.
-- [ ] Tests покрывают regular/staged forms, stage continuity errors, money/date conversion и lifecycle transitions.
+- [x] В browser работает `create draft → edit → stage preview/edit → publish → complete/cancel`.
+- [x] Невозможные по состоянию actions скрыты/недоступны в UI, а backend `403/409/422` корректно отображаются.
+- [x] Tests покрывают regular/staged forms, stage continuity errors, money/date conversion и lifecycle transitions.
 
 #### 11.5. Members management UI
 
