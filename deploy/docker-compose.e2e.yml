@@ -1,0 +1,183 @@
+# Local end-to-end environment mirroring production topology:
+# browser -> Caddy -> web (static SPA) + api -> PostgreSQL, worker, Mailpit, MinIO.
+# Not for production use: secrets here are local-only development values.
+services:
+  caddy:
+    image: caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9080:80"
+    environment:
+      DOMAIN: :80
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-e2e-data:/data
+      - caddy-e2e-config:/config
+    depends_on:
+      - web
+      - api
+
+  web:
+    image: pay-tracker-web:e2e
+    restart: unless-stopped
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+
+  api:
+    image: pay-tracker-api:e2e
+    restart: unless-stopped
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 8000
+      LOG_LEVEL: warn
+      DATABASE_URL: postgresql://pay_tracker_e2e:pay_tracker_e2e_password@postgres:5432/pay_tracker_e2e
+      WEB_ORIGIN: https://localhost:9080
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_SECURE: "false"
+      SMTP_FROM: Pay Tracker <noreply@pay-tracker.e2e>
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: us-east-1
+      S3_BUCKET: pay-tracker-receipts
+      S3_ACCESS_KEY: pay_tracker_e2e
+      S3_SECRET_KEY: pay_tracker_e2e_password
+      TOKEN_ENCRYPTION_KEY: vh/+PfonhFMKHC7bsO4CIdAqBdOFrOflD8jBL4HPHTk=
+      BOOTSTRAP_ADMIN_EMAIL: admin@e2e.local
+      BOOTSTRAP_ADMIN_DISPLAY_NAME: E2E Administrator
+      BOOTSTRAP_ADMIN_PASSWORD: e2e-admin-password
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+      minio-init:
+        condition: service_completed_successfully
+
+  migrate:
+    image: pay-tracker-api:e2e
+    profiles: ["migrate"]
+    restart: "no"
+    command: ["node_modules/.bin/prisma", "migrate", "deploy"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://pay_tracker_e2e:pay_tracker_e2e_password@postgres:5432/pay_tracker_e2e
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  bootstrap-admin:
+    image: pay-tracker-api:e2e
+    profiles: ["setup"]
+    restart: "no"
+    command: ["node", "dist/bootstrap-admin.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://pay_tracker_e2e:pay_tracker_e2e_password@postgres:5432/pay_tracker_e2e
+      WEB_ORIGIN: https://localhost:9080
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_FROM: Pay Tracker <noreply@pay-tracker.e2e>
+      TOKEN_ENCRYPTION_KEY: vh/+PfonhFMKHC7bsO4CIdAqBdOFrOflD8jBL4HPHTk=
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: us-east-1
+      S3_BUCKET: pay-tracker-receipts
+      S3_ACCESS_KEY: pay_tracker_e2e
+      S3_SECRET_KEY: pay_tracker_e2e_password
+      BOOTSTRAP_ADMIN_EMAIL: admin@e2e.local
+      BOOTSTRAP_ADMIN_DISPLAY_NAME: E2E Administrator
+      BOOTSTRAP_ADMIN_PASSWORD: e2e-admin-password
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    image: pay-tracker-api:e2e
+    restart: unless-stopped
+    command: ["node", "dist/worker.js"]
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: warn
+      DATABASE_URL: postgresql://pay_tracker_e2e:pay_tracker_e2e_password@postgres:5432/pay_tracker_e2e
+      WEB_ORIGIN: https://localhost:9080
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_SECURE: "false"
+      SMTP_FROM: Pay Tracker <noreply@pay-tracker.e2e>
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: us-east-1
+      S3_BUCKET: pay-tracker-receipts
+      S3_ACCESS_KEY: pay_tracker_e2e
+      S3_SECRET_KEY: pay_tracker_e2e_password
+      TOKEN_ENCRYPTION_KEY: vh/+PfonhFMKHC7bsO4CIdAqBdOFrOflD8jBL4HPHTk=
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pay_tracker_e2e
+      POSTGRES_PASSWORD: pay_tracker_e2e_password
+      POSTGRES_DB: pay_tracker_e2e
+    volumes:
+      - postgres-e2e-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pay_tracker_e2e -d pay_tracker_e2e"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: pay_tracker_e2e
+      MINIO_ROOT_PASSWORD: pay_tracker_e2e_password
+    volumes:
+      - minio-e2e-data:/data
+
+  minio-init:
+    image: pay-tracker-api:e2e
+    restart: "no"
+    command:
+      - node
+      - -e
+      - |
+        const { S3Client, CreateBucketCommand } = require('@aws-sdk/client-s3');
+        const client = new S3Client({ endpoint: 'http://minio:9000', region: 'us-east-1', forcePathStyle: true, credentials: { accessKeyId: 'pay_tracker_e2e', secretAccessKey: 'pay_tracker_e2e_password' } });
+        (async () => {
+          for (;;) {
+            try {
+              await client.send(new CreateBucketCommand({ Bucket: 'pay-tracker-receipts' }));
+              process.exit(0);
+            } catch (error) {
+              if (['BucketAlreadyOwnedByYou', 'BucketAlreadyExists'].includes(error.name)) process.exit(0);
+              if (!['ECONNREFUSED', 'UnknownEndpoint', 'NetworkingError'].includes(error.name) && error.$$metadata?.httpStatusCode) throw error;
+              await new Promise((resolve) => setTimeout(resolve, 1000));
+            }
+          }
+        })();
+    depends_on:
+      minio:
+        condition: service_started
+
+  mailpit:
+    image: axllent/mailpit:v1.27.10
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9025:8025"
+
+volumes:
+  caddy-e2e-data:
+  caddy-e2e-config:
+  postgres-e2e-data:
+  minio-e2e-data:

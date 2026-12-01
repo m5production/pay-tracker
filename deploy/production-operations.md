@@ -21,6 +21,19 @@
    - `API_VERSION` и `WEB_VERSION` являются immutable release tags или digests, не `latest`;
    - в `deploy/.env` нет учебных значений из local dev compose.
 
+## 1.5. Release frontend image
+
+Frontend публикуется как отдельный immutable image `ghcr.io/m5production/pay-tracker-web` из корня репозитория:
+
+```bash
+docker build -f apps/web/Dockerfile -t ghcr.io/m5production/pay-tracker-web:<tag> .
+docker push ghcr.io/m5production/pay-tracker-web:<tag>
+```
+
+- `<tag>` — immutable release tag или digest; `WEB_VERSION` в `deploy/.env` фиксирует его для deploy.
+- `web` container не требует environment/secrets: это статическая сборка за nginx с SPA fallback.
+- API image собирается и публикуется аналогично из `apps/api/Dockerfile` в `ghcr.io/m5production/pay-tracker-api:<tag>`.
+
 ## 2. Первый controlled deploy
 
 Выполняется из каталога `deploy` на VPS:
@@ -207,6 +220,7 @@ limit 5;
 - API/worker не публикуют host ports;
 - receipt bucket остаётся private;
 - `https://<DOMAIN>/api/v1/health/ready` доступен, а HTTP отвечает redirect/политикой Caddy;
+- `https://<DOMAIN>/` отдаёт HTML frontend (`web` container), а deep link вида `https://<DOMAIN>/collections/<id>` тоже возвращает `200` с `index.html` (SPA fallback), не 404;
 - `WEB_ORIGIN` совпадает с production origin;
 - secrets не записаны в image, git repository или audit/application logs.
 
