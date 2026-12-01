@@ -554,21 +554,21 @@ pnpm --filter @pay-tracker/contracts generate
 
 Задачи:
 
-- [ ] Реализовать создание contribution из collection detail с `Idempotency-Key`, выбором payment method, суммы, `paymentDate` и этапа для staged collection.
-- [ ] Реализовать отображение contribution statuses `pending/confirmed/rejected/revoked` без использования термина `payment`.
-- [ ] Реализовать participant actions по созданию/отзыву contribution и moderator/admin actions confirm/reject/revoke по контракту.
-- [ ] Реализовать pending review list для moderator/admin.
-- [ ] Реализовать temporary receipt upload, привязку `receiptUploadId`, replacement и download только через authorized backend endpoint.
-- [ ] Реализовать client-side UX validation MIME/size как удобство, не заменяя server-side validation.
-- [ ] Реализовать notes create/edit/soft-delete с учётом visibility и ролей.
-- [ ] Обрабатывать upload/network errors и повторную отправку без duplicate contributions.
+- [x] Реализовать создание contribution из collection detail с `Idempotency-Key`, выбором payment method, суммы, `paymentDate` и этапа для staged collection.
+- [x] Реализовать отображение contribution statuses `pending/confirmed/rejected/revoked` без использования термина `payment`.
+- [x] Реализовать participant actions по созданию/отзыву contribution и moderator/admin actions confirm/reject/revoke по контракту.
+- [x] Реализовать pending review list для moderator/admin.
+- [x] Реализовать temporary receipt upload, привязку `receiptUploadId`, replacement и download только через authorized backend endpoint.
+- [x] Реализовать client-side UX validation MIME/size как удобство, не заменяя server-side validation.
+- [x] Реализовать notes create/edit/soft-delete с учётом visibility и ролей.
+- [x] Обрабатывать upload/network errors и повторную отправку без duplicate contributions.
 
 Контроль завершения:
 
-- [ ] Browser-сценарий contribution create → receipt upload → moderator confirm/reject работает end-to-end.
-- [ ] Retry/double click не создаёт duplicate contribution благодаря `Idempotency-Key`.
-- [ ] Receipt download доступен только через authorized endpoint и не использует public object URLs.
-- [ ] Tests покрывают transitions, idempotency, receipt validation errors и notes visibility.
+- [x] Browser-сценарий contribution create → receipt upload → moderator confirm/reject работает end-to-end.
+- [x] Retry/double click не создаёт duplicate contribution благодаря `Idempotency-Key`.
+- [x] Receipt download доступен только через authorized endpoint и не использует public object URLs.
+- [x] Tests покрывают transitions, idempotency, receipt validation errors и notes visibility.
 
 #### 11.7. Personal statistics и audit UI
 
