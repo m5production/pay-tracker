@@ -536,17 +536,17 @@ pnpm --filter @pay-tracker/contracts generate
 
 Задачи:
 
-- [ ] Реализовать member list в collection detail с учётом роли и member visibility.
-- [ ] Реализовать добавление существующего активного пользователя в collection.
-- [ ] Реализовать исключение и восстановление участника с confirmation dialogs и отображением backend refusal по BR-MBR-05.
-- [ ] Реализовать выбор/изменение `startStage` для staged collection, включая запрет переноса позже этапа с active contribution.
-- [ ] Корректно отображать former members и visibility cutoff, не раскрывая hidden members/amounts через counts, ordering или metadata.
+- [x] Реализовать member list в collection detail с учётом роли и member visibility.
+- [x] Реализовать добавление существующего активного пользователя в collection.
+- [x] Реализовать исключение и восстановление участника с confirmation dialogs и отображением backend refusal по BR-MBR-05.
+- [x] Реализовать выбор/изменение `startStage` для staged collection, включая запрет переноса позже этапа с active contribution.
+- [x] Корректно отображать former members и visibility cutoff, не раскрывая hidden members/amounts через counts, ordering или metadata.
 
 Контроль завершения:
 
-- [ ] Moderator/admin может добавить, исключить и восстановить участника в browser.
-- [ ] Participant видит member block только в пределах серверной visibility projection.
-- [ ] Tests покрывают add/remove/restore, `startStage` validation и отсутствие утечек hidden data.
+- [x] Moderator/admin может добавить, исключить и восстановить участника в browser.
+- [x] Participant видит member block только в пределах серверной visibility projection.
+- [x] Tests покрывают add/remove/restore, `startStage` validation и отсутствие утечек hidden data.
 
 #### 11.6. Contributions, receipts и notes UI
 
