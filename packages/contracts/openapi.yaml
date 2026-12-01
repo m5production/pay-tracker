@@ -239,7 +239,7 @@ paths:
       tags: [admin]
       operationId: deleteAdminUser
       summary: Soft-delete a user
-      description: Admin only. The last active admin cannot be deleted.
+      description: Admin only. The last active admin cannot be deleted; this is rejected with 409 code last_admin_required.
       security: [ { cookieAuth: [], csrfToken: [] } ]
       parameters: [ { $ref: '#/components/parameters/UserId' } ]
       responses:
@@ -254,7 +254,7 @@ paths:
       tags: [admin]
       operationId: updateAdminUserProfile
       summary: Update a user's display name and/or email
-      description: Admin only. Email uniqueness is case-insensitive.
+      description: Admin only. Email uniqueness is case-insensitive; an email used by another user is rejected with 409 code email_already_used.
       security: [ { cookieAuth: [], csrfToken: [] } ]
       parameters: [ { $ref: '#/components/parameters/UserId' } ]
       requestBody:
@@ -275,7 +275,7 @@ paths:
       tags: [admin]
       operationId: updateAdminUserRole
       summary: Reassign a user's single role
-      description: Admin only. The last active admin cannot be demoted.
+      description: Admin only. The last active admin cannot be demoted; this is rejected with 409 code last_admin_required.
       security: [ { cookieAuth: [], csrfToken: [] } ]
       parameters: [ { $ref: '#/components/parameters/UserId' } ]
       requestBody:
@@ -326,7 +326,7 @@ paths:
       tags: [admin]
       operationId: createAdminInvitation
       summary: Create and send an invitation
-      description: Admin only. Creating a new invitation for an email revokes all previous unused active invitations for that email.
+      description: Admin only. Creating a new invitation for an email revokes all previous unused active invitations for that email. An email that already belongs to an activated or deleted user is rejected with 409 code email_already_used.
       security: [ { cookieAuth: [], csrfToken: [] } ]
       requestBody:
         required: true
@@ -1052,7 +1052,7 @@ components:
       description: Resource not found or inaccessible without revealing existence. Uses code not_found.
       content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
     ConflictProblem:
-      description: Domain invariant or current state conflict. Uses code conflict or duplicate_active_contribution where applicable.
+      description: Domain invariant or current state conflict. Uses code conflict, duplicate_active_contribution, last_admin_required or email_already_used where applicable.
       content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
     InvalidStateProblem:
       description: Invalid lifecycle/status transition. Uses code invalid_state_transition.
@@ -1083,7 +1083,7 @@ components:
         status: { type: integer, minimum: 400, maximum: 599 }
         code:
           type: string
-          enum: [validation_failed, unauthenticated, csrf_token_invalid, forbidden, not_found, conflict, duplicate_active_contribution, invalid_state_transition, idempotency_key_required, payload_too_large, unsupported_media_type, rate_limited, readiness_check_failed, invitation_token_invalid, password_reset_token_invalid, internal_error]
+          enum: [validation_failed, unauthenticated, csrf_token_invalid, forbidden, not_found, conflict, duplicate_active_contribution, invalid_state_transition, idempotency_key_required, payload_too_large, unsupported_media_type, rate_limited, readiness_check_failed, invitation_token_invalid, password_reset_token_invalid, last_admin_required, email_already_used, internal_error]
         detail: { type: string }
         errors:
           type: array
