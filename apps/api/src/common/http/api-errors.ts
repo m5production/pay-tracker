@@ -37,6 +37,18 @@ export function emailAlreadyUsed(message = 'Email is already used'): never {
   throw new ConflictException({ code: 'email_already_used', message });
 }
 
+export function memberHasActiveContribution(
+  message = 'Member has an active contribution for this operation',
+): never {
+  throw new ConflictException({ code: 'member_has_active_contribution', message });
+}
+
+export function memberAlreadyExists(
+  message = 'User is already a member of this collection',
+): never {
+  throw new ConflictException({ code: 'member_already_exists', message });
+}
+
 export function invalidStateTransition(message = 'Invalid state transition'): never {
   throw new ConflictException({ code: 'invalid_state_transition', message });
 }

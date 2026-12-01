@@ -131,6 +131,7 @@ maybeTest('member add, startStage rules, remove and restore work with audit', as
     userId: memberUser.id,
   });
   assert.equal(duplicate.statusCode, 409);
+  assert.equal(duplicate.json().code, 'member_already_exists');
 
   const firstStage = stages[0]?.id;
   const secondStage = stages[1]?.id;
@@ -159,6 +160,7 @@ maybeTest('member add, startStage rules, remove and restore work with audit', as
     },
   );
   assert.equal(invalidStageMove.statusCode, 409);
+  assert.equal(invalidStageMove.json().code, 'member_has_active_contribution');
 
   const remove = await mutate(
     'DELETE',
@@ -239,6 +241,7 @@ maybeTest('regular collection member with active contribution cannot be removed'
     auth,
   );
   assert.equal(remove.statusCode, 409);
+  assert.equal(remove.json().code, 'member_has_active_contribution');
   const refusal = await client.auditEvent.findFirstOrThrow({
     where: { collectionId, objectId: member.id, eventType: 'collection.member_removal_refused' },
   });

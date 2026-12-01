@@ -1,7 +1,13 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { serializeUser } from '../auth/user-serializer.js';
-import { conflict, forbidden, notFound } from '../common/http/api-errors.js';
+import {
+  conflict,
+  forbidden,
+  memberAlreadyExists,
+  memberHasActiveContribution,
+  notFound,
+} from '../common/http/api-errors.js';
 import { UnitOfWorkService } from '../database/unit-of-work.service.js';
 import {
   AuditActorType,
@@ -135,8 +141,10 @@ export class MembersService {
       const existing = await tx.collectionMember.findFirst({
         where: { collectionId, userId: input.userId },
       });
-      if (existing?.status === MemberStatus.active) conflict('User is already an active member');
-      if (existing) conflict('Removed member must be restored through the restore endpoint');
+      if (existing?.status === MemberStatus.active)
+        memberAlreadyExists('User is already an active member');
+      if (existing)
+        memberAlreadyExists('Removed member must be restored through the restore endpoint');
 
       const stages = await activeStages(tx, collectionId);
       let startStageId: string | null = null;
@@ -196,7 +204,9 @@ export class MembersService {
         .map((contribution) => stages.find((stage) => stage.id === contribution.stageId)?.sequence)
         .filter((sequence): sequence is number => sequence !== undefined);
       if (contributedSequences.some((sequence) => sequence < target.sequence)) {
-        conflict('startStage cannot be moved after a stage with an active contribution');
+        memberHasActiveContribution(
+          'startStage cannot be moved after a stage with an active contribution',
+        );
       }
       const member = await tx.collectionMember.update({
         where: { id: memberId },
@@ -263,7 +273,8 @@ export class MembersService {
       });
       return { refused: false };
     });
-    if (result.refused) conflict('Member has an active contribution and cannot be removed');
+    if (result.refused)
+      memberHasActiveContribution('Member has an active contribution and cannot be removed');
   }
 
   async restore(actor: User, collectionId: string, memberId: string) {
