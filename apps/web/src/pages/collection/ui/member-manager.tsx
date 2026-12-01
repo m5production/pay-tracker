@@ -368,13 +368,11 @@ export function MemberManager({ collection }: { collection: CollectionDetails })
         }}
         onClose={() => setDialog(null)}
       >
-        {dialog?.kind === 'remove' ? (
-          <>
-            {collection.type === 'regular'
-              ? `${dialog.member.user.displayName} будет исключён из сбора. Взносы участника сохранятся, но участник потеряет доступ к закрытому сбору. Исключить нельзя, если у участника есть действующий взнос.`
-              : `${dialog.member.user.displayName} будет исключён из сбора. Взносы участника сохранятся, и он сохранит доступ к информации о сборе на момент исключения.`}
-          </>
-        ) : null}
+        {dialog?.kind === 'remove'
+          ? collection.type === 'regular'
+            ? `${dialog.member.user.displayName} будет исключён из сбора. Взносы участника сохранятся, но участник потеряет доступ к закрытому сбору. Исключить нельзя, если у участника есть действующий взнос.`
+            : `${dialog.member.user.displayName} будет исключён из сбора. Взносы участника сохранятся, и он сохранит доступ к информации о сборе на момент исключения.`
+          : null}
       </ConfirmDialog>
 
       <ConfirmDialog

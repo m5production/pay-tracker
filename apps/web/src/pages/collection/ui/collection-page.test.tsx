@@ -12,7 +12,6 @@ import {
   mockApiRoutes,
   problemResponse,
   renderWithProviders,
-  requestsTo,
   testCollection,
   testSession,
   testStage,

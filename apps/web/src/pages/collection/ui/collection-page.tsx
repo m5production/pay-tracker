@@ -7,7 +7,6 @@ import {
   Group,
   Loader,
   Stack,
-  Table,
   Text,
   Title,
 } from '@mantine/core';
@@ -84,11 +83,18 @@ export function CollectionPage() {
               {collection.goal}
             </Text>
           </div>
-          {canEdit ? (
-            <Button component={Link} to={`/collections/${collection.id}/edit`} variant="light">
-              Редактировать
-            </Button>
-          ) : null}
+          <Group gap="xs">
+            {canEdit ? (
+              <Button component={Link} to={`/collections/${collection.id}/audit`} variant="subtle">
+                Журнал событий
+              </Button>
+            ) : null}
+            {canEdit ? (
+              <Button component={Link} to={`/collections/${collection.id}/edit`} variant="light">
+                Редактировать
+              </Button>
+            ) : null}
+          </Group>
         </Group>
       </div>
 

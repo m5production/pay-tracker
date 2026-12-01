@@ -26,6 +26,9 @@ export function ProtectedShell() {
                   {sessionQuery.data.user.email}
                 </Text>
               ) : null}
+              <Anchor component={Link} to="/statistics" size="sm">
+                Статистика
+              </Anchor>
               {isAdmin ? (
                 <>
                   <Anchor component={Link} to="/admin/users" size="sm">
@@ -33,6 +36,9 @@ export function ProtectedShell() {
                   </Anchor>
                   <Anchor component={Link} to="/admin/invitations" size="sm">
                     Приглашения
+                  </Anchor>
+                  <Anchor component={Link} to="/admin/audit" size="sm">
+                    Журнал событий
                   </Anchor>
                 </>
               ) : null}

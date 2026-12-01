@@ -96,11 +96,11 @@ describe('StageManager', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
     await user.click(await screen.findByRole('button', { name: 'Удалить этап 2' }));
-    expect(requestsTo(fetchMock, 'DELETE', '/stages/' + futureStage.id)).toHaveLength(0);
+    expect(requestsTo(fetchMock, 'DELETE', `/stages/${futureStage.id}`)).toHaveLength(0);
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Удалить' }));
 
     await waitFor(() =>
-      expect(requestsTo(fetchMock, 'DELETE', '/stages/' + futureStage.id)).toHaveLength(1),
+      expect(requestsTo(fetchMock, 'DELETE', `/stages/${futureStage.id}`)).toHaveLength(1),
     );
   });
 

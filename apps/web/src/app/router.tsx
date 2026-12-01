@@ -4,6 +4,9 @@ import { createBrowserRouter } from 'react-router-dom';
 import { FullPageLoader, NotFoundPage, PublicOnly, RequireAuth } from './guards';
 import { ProtectedShell } from './protected-shell';
 
+const AdminAuditPage = lazy(() =>
+  import('../pages/admin-audit').then(({ AdminAuditPage }) => ({ default: AdminAuditPage })),
+);
 const AdminInvitationsPage = lazy(() =>
   import('../pages/admin-invitations').then(({ AdminInvitationsPage }) => ({
     default: AdminInvitationsPage,
@@ -22,6 +25,11 @@ const AcceptInvitationPage = lazy(() =>
 );
 const CollectionPage = lazy(() =>
   import('../pages/collection').then(({ CollectionPage }) => ({ default: CollectionPage })),
+);
+const CollectionAuditPage = lazy(() =>
+  import('../pages/collection-audit').then(({ CollectionAuditPage }) => ({
+    default: CollectionAuditPage,
+  })),
 );
 const CollectionCreatePage = lazy(() =>
   import('../pages/collection-create').then(({ CollectionCreatePage }) => ({
@@ -48,6 +56,9 @@ const ResetPasswordPage = lazy(() =>
   import('../pages/reset-password').then(({ ResetPasswordPage }) => ({
     default: ResetPasswordPage,
   })),
+);
+const StatisticsPage = lazy(() =>
+  import('../pages/statistics').then(({ StatisticsPage }) => ({ default: StatisticsPage })),
 );
 
 function withPageLoader(children: ReactNode) {
@@ -76,10 +87,16 @@ export const appRouter = createBrowserRouter([
             path: '/collections/:collectionId/edit',
             element: withPageLoader(<CollectionEditPage />),
           },
+          {
+            path: '/collections/:collectionId/audit',
+            element: withPageLoader(<CollectionAuditPage />),
+          },
+          { path: '/statistics', element: withPageLoader(<StatisticsPage />) },
           { path: '/profile', element: withPageLoader(<ProfilePage />) },
           { path: '/admin/users', element: withPageLoader(<AdminUsersPage />) },
           { path: '/admin/users/:userId', element: withPageLoader(<AdminUserPage />) },
           { path: '/admin/invitations', element: withPageLoader(<AdminInvitationsPage />) },
+          { path: '/admin/audit', element: withPageLoader(<AdminAuditPage />) },
         ],
       },
     ],
