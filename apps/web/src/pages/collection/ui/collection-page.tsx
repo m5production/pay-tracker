@@ -22,11 +22,11 @@ import {
   useCollection,
 } from '../../../entities/collection';
 import { useCurrentSession } from '../../../entities/session';
-import { UserStatusBadge } from '../../../entities/user';
 import { apiErrorMessage } from '../../../shared/api';
 import { formatAcceptanceWindowHint, formatCalendarDate } from '../../../shared/lib/dates';
 import { formatMoneyMinor } from '../../../shared/lib/money';
 import { ErrorAlert } from '../../../shared/ui';
+import { ContributionManager } from './contribution-manager';
 import { LifecycleActions } from './lifecycle-actions';
 import { MemberManager } from './member-manager';
 import { StageManager } from './stage-manager';
@@ -231,10 +231,9 @@ export function CollectionPage() {
 
       {collection.members ? <MemberManager collection={collection} /> : null}
 
-      <Text size="sm" c="dimmed">
-        Отметки об оплате, файлы и комментарии появятся в этом разделе на следующих этапах
-        разработки.
-      </Text>
+      {collection.contributions !== undefined ? (
+        <ContributionManager collection={collection} />
+      ) : null}
     </Stack>
   );
 }
