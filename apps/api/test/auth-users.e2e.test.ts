@@ -155,6 +155,7 @@ maybeTest('admin invitation, session, CSRF, resend and logout flow works end to 
     payload: { token: firstToken, displayName: 'Invited User', password: userPassword },
   });
   assert.equal(oldAccept.statusCode, 400);
+  assert.equal(oldAccept.json().code, 'invitation_token_invalid');
 
   const acceptResponse = await app.inject({
     method: 'POST',
@@ -269,6 +270,14 @@ maybeTest('password reset invalidates active sessions and old password', async (
     payload: { token, newPassword },
   });
   assert.equal(confirmResponse.statusCode, 204);
+
+  const reusedToken = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/password-reset/confirm',
+    payload: { token, newPassword: `reused-password-${suffix}` },
+  });
+  assert.equal(reusedToken.statusCode, 400);
+  assert.equal(reusedToken.json().code, 'password_reset_token_invalid');
 
   const oldSession = await app.inject({
     method: 'GET',

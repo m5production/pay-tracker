@@ -302,7 +302,7 @@ export class AuthService {
 
     if (!changed) {
       throw new BadRequestException({
-        code: 'validation_failed',
+        code: 'password_reset_token_invalid',
         message: 'Invalid or expired password reset token',
       });
     }
@@ -418,7 +418,7 @@ export class AuthService {
 
     if (!issued) {
       throw new BadRequestException({
-        code: 'validation_failed',
+        code: 'invitation_token_invalid',
         message: 'Invalid or expired invitation token',
       });
     }
