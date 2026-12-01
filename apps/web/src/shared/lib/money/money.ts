@@ -32,3 +32,9 @@ export function parseMoneyToMinor(value: string): number | null {
 
   return Number.isSafeInteger(amountMinor) ? amountMinor : null;
 }
+
+export function formatMoneyInput(amountMinor: number): string {
+  const rubles = Math.floor(Math.abs(amountMinor) / 100);
+  const kopecks = Math.abs(amountMinor) % 100;
+  return kopecks === 0 ? String(rubles) : `${rubles},${String(kopecks).padStart(2, '0')}`;
+}

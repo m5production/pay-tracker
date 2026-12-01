@@ -70,6 +70,23 @@ export function formatLocalDateTime(value: Date | string, timeZone?: string): st
   return `${time}, ${calendarDate}`;
 }
 
+export function currentUtcCalendarDate(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
+export function shiftCalendarDate(value: string, days: number): string {
+  return new Date(calendarDateStartUtc(value).getTime() + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+export function formatCalendarDate(value: string): string {
+  return new Intl.DateTimeFormat('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(calendarDateStartUtc(value));
+}
+
 export function formatLocalTimestamp(value: Date | string, timeZone?: string): string {
   const date = typeof value === 'string' ? new Date(value) : value;
 

@@ -20,8 +20,23 @@ const AcceptInvitationPage = lazy(() =>
     default: AcceptInvitationPage,
   })),
 );
-const HomePage = lazy(() =>
-  import('../pages/home').then(({ HomePage }) => ({ default: HomePage })),
+const CollectionPage = lazy(() =>
+  import('../pages/collection').then(({ CollectionPage }) => ({ default: CollectionPage })),
+);
+const CollectionCreatePage = lazy(() =>
+  import('../pages/collection-create').then(({ CollectionCreatePage }) => ({
+    default: CollectionCreatePage,
+  })),
+);
+const CollectionEditPage = lazy(() =>
+  import('../pages/collection-edit').then(({ CollectionEditPage }) => ({
+    default: CollectionEditPage,
+  })),
+);
+const CollectionsListPage = lazy(() =>
+  import('../pages/collections-list').then(({ CollectionsListPage }) => ({
+    default: CollectionsListPage,
+  })),
 );
 const LoginPage = lazy(() =>
   import('../pages/login').then(({ LoginPage }) => ({ default: LoginPage })),
@@ -54,7 +69,13 @@ export const appRouter = createBrowserRouter([
       {
         element: <ProtectedShell />,
         children: [
-          { path: '/', element: withPageLoader(<HomePage />) },
+          { path: '/', element: withPageLoader(<CollectionsListPage />) },
+          { path: '/collections/new', element: withPageLoader(<CollectionCreatePage />) },
+          { path: '/collections/:collectionId', element: withPageLoader(<CollectionPage />) },
+          {
+            path: '/collections/:collectionId/edit',
+            element: withPageLoader(<CollectionEditPage />),
+          },
           { path: '/profile', element: withPageLoader(<ProfilePage />) },
           { path: '/admin/users', element: withPageLoader(<AdminUsersPage />) },
           { path: '/admin/users/:userId', element: withPageLoader(<AdminUserPage />) },

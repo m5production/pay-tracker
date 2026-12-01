@@ -3,10 +3,13 @@ import { describe, expect, it } from 'vitest';
 import {
   calendarDateEndExclusiveUtc,
   calendarDateStartUtc,
+  currentUtcCalendarDate,
   formatAcceptanceWindowHint,
+  formatCalendarDate,
   formatLocalDateTime,
   formatLocalTimestamp,
   parseCalendarDate,
+  shiftCalendarDate,
 } from './date-boundaries';
 
 describe('calendar date boundaries', () => {
@@ -31,6 +34,16 @@ describe('calendar date boundaries', () => {
 
   it('formats timestamps in local time with time first', () => {
     expect(formatLocalDateTime('2026-11-30T21:30:00.000Z', 'UTC')).toBe('21:30, 30 ноября');
+  });
+
+  it('computes the current UTC calendar date and day shifts', () => {
+    expect(currentUtcCalendarDate(new Date('2026-11-30T23:30:00.000Z'))).toBe('2026-11-30');
+    expect(shiftCalendarDate('2026-11-30', 1)).toBe('2026-12-01');
+    expect(shiftCalendarDate('2026-12-01', -1)).toBe('2026-11-30');
+  });
+
+  it('formats calendar dates in Russian without timezone conversion', () => {
+    expect(formatCalendarDate('2026-11-30')).toBe('30 ноября 2026 г.');
   });
 
   it('formats full timestamps with year in the user time zone', () => {

@@ -28,3 +28,12 @@ Object.defineProperty(Element.prototype, 'scrollIntoView', { writable: true, val
 afterEach(() => {
   cleanup();
 });
+
+if (typeof document !== 'undefined' && !('fonts' in document)) {
+  Object.defineProperty(document, 'fonts', {
+    value: {
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    },
+  });
+}

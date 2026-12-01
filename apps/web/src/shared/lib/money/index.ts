@@ -1,1 +1,1 @@
-export { formatMoneyMinor, parseMoneyToMinor } from './money';
+export { formatMoneyInput, formatMoneyMinor, parseMoneyToMinor } from './money';
