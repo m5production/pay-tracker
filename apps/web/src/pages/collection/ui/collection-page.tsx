@@ -28,6 +28,7 @@ import { formatAcceptanceWindowHint, formatCalendarDate } from '../../../shared/
 import { formatMoneyMinor } from '../../../shared/lib/money';
 import { ErrorAlert } from '../../../shared/ui';
 import { LifecycleActions } from './lifecycle-actions';
+import { MemberManager } from './member-manager';
 import { StageManager } from './stage-manager';
 
 function loadErrorMessage(error: unknown): string {
@@ -228,36 +229,7 @@ export function CollectionPage() {
         </Card>
       ) : null}
 
-      {collection.members && collection.members.length > 0 ? (
-        <Card withBorder radius="md" padding="lg">
-          <Stack gap="sm">
-            <Title order={2} size="h4">
-              Участники
-            </Title>
-            <Table.ScrollContainer minWidth={480}>
-              <Table striped aria-label="Участники сбора">
-                <Table.Tbody>
-                  {collection.members.map((member) => (
-                    <Table.Tr key={member.id}>
-                      <Table.Td>{member.user.displayName}</Table.Td>
-                      <Table.Td>
-                        <UserStatusBadge status={member.user.status} />
-                      </Table.Td>
-                      <Table.Td>
-                        {member.status === 'removed' ? (
-                          <Badge color="gray" variant="light">
-                            Исключён
-                          </Badge>
-                        ) : null}
-                      </Table.Td>
-                    </Table.Tr>
-                  ))}
-                </Table.Tbody>
-              </Table>
-            </Table.ScrollContainer>
-          </Stack>
-        </Card>
-      ) : null}
+      {collection.members ? <MemberManager collection={collection} /> : null}
 
       <Text size="sm" c="dimmed">
         Отметки об оплате, файлы и комментарии появятся в этом разделе на следующих этапах
