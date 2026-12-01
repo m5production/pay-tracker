@@ -11,7 +11,7 @@ Backend в целом реализован зрело и соответству�
 
 1. **Audit log не покрывает часть обязательных событий** при массовом создании/изменении состава участников и этапов сбора.
 2. **Реализация отстаёт от OpenAPI contract**: отсутствует collection-scoped audit endpoint, отсутствует export endpoint, не используется контрактный код `duplicate_active_contribution`.
-3. **Текущий успешный тестовый прогон создаёт ложное ощущение покрытия**: 40 из 59 тестов были пропущены без `TEST_DATABASE_URL`, включая concurrency/security/integration сценарии, которые отмечены в плане как выполненные проверки.
+3. **Текущий тестовый процесс создаёт ложное ощущение покрытия и не изолирует тестовые данные**: 40 из 59 тестов были пропущены без `TEST_DATABASE_URL`, а при наличии обычного `DATABASE_URL` integration tests могут писать тестовые данные в development database.
 
 Оценка соответствия по областям:
 
@@ -22,7 +22,7 @@ Backend в целом реализован зрело и соответству�
 | Соответствие OpenAPI | Частичное | Есть отсутствующие endpoints и неточные machine-readable error codes |
 | Доменные инварианты | В основном соответствует | Хорошие DB constraints и conditional transitions; есть проблемы полноты audit и видимости для former staged member |
 | Данные и транзакции | В основном соответствует | Unit of Work, atomic audit/outbox, миграции и constraints реализованы хорошо |
-| Тестирование и эксплуатационная готовность | Частичное | Static checks проходят, но integration suite по умолчанию не выполняется |
+| Тестирование и эксплуатационная готовность | Частичное | Static checks проходят, но integration suite по умолчанию не выполняется, а test database isolation нарушена fallback на `DATABASE_URL` |
 | Проектные конвенции | В основном соответствует | Терминология, boundaries, pinned versions, отсутствие `any`; есть локальные архитектурные отклонения |
 
 ## Методика
@@ -117,7 +117,7 @@ OpenAPI описывает `GET /collections/{collectionId}/audit/events` (`pack
 - Добавить contract/integration tests на moderator/admin/user и на фильтрацию по периоду, автору и типу события.
 - Если решение сознательно отменяется, сначала изменить OpenAPI и требования; не оставлять расхождение без решения.
 
-### High-03. Текущий test workflow даёт false green: 40 из 59 тестов пропущены
+### High-03. Текущий test workflow даёт false green и не изолирует integration database
 
 **Статус:** высокий process/release risk.
 
@@ -134,11 +134,19 @@ skipped 40
 
 При этом `test:integration` является alias к `test` (`apps/api/package.json`), поэтому успешный выходной код не показывает, выполнялись ли integration tests вообще.
 
-**Влияние:** регрессии в ключевых security/domain invariants могут пройти незамеченными. Это особенно рискованно для findings High-01/High-02 и для concurrency-sensitive логики contributions.
+Дополнительно выявлено подтверждённое загрязнение local development database тестовыми данными. 01.12.2026 в сохранённом Docker volume `deploy_postgres-dev-data` обнаружено 1872 записи `users`; 1869 из них используют домен `example.test`, а оставшиеся 3 являются сгенерированными адресами вида `<uuid>@e.test`. Созданные записи имеют имена вида `transitions-user-<uuid>@example.test`, `replace-mod-<uuid>@example.test`, `col-admin-<uuid>@example.test` и timestamps предыдущих integration test runs.
+
+Корневая причина: девять integration/e2e test files используют fallback `process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL` (например, `apps/api/test/collections.e2e.test.ts:20`, `apps/api/test/contributions.e2e.test.ts:11`, `apps/api/test/auth-users.e2e.test.ts:13`). Если тесты запускаются с `DATABASE_URL`, указывающим на development database, они выполняются против неё, а не против disposable test database. Test hooks закрывают application/database connections, но не очищают созданные domain records, потому что предполагают изолированную тестовую БД.
+
+Это не только локальный cosmetic issue: тот же fallback позволяет случайно направить mutating integration tests на любую configured database. Даже без destructive cleanup тесты создают и изменяют доменные записи, влияют на bootstrap state, статистику, списки в UI и дальнейшие ручные проверки.
+
+**Влияние:** регрессии в ключевых security/domain invariants могут пройти незамеченными, а development database может быть необратимо загрязнена массовыми тестовыми артефактами. Это особенно рискованно для findings High-01/High-02, concurrency-sensitive логики contributions и ручной приёмки, где ожидается контролируемое исходное состояние данных.
 
 **Рекомендации:**
 
 - Разделить scripts: `test:unit` должен работать без БД; `test:integration` обязан fail fast, если `TEST_DATABASE_URL` не задан.
+- Убрать fallback на `DATABASE_URL` из integration/e2e tests: тесты должны использовать только явно заданный `TEST_DATABASE_URL`.
+- Использовать отдельную disposable test database/schema; development database не должна считаться допустимой целью integration suite.
 - В CI поднимать PostgreSQL/MinIO/Mailpit или их test equivalents и делать integration suite обязательной.
 - Не считать контрольные пункты development plan выполненными на основании skipped tests.
 - Добавить в CI явную проверку, что количество skipped integration tests равно нулю.
@@ -273,7 +281,7 @@ OpenAPI содержит export endpoint (`packages/contracts/openapi.yaml:933-9
 
 1. **Закрыть audit completeness gap**: объектные audit events для initial members, mass stage rewrites и mass `startStageId` updates; добавить integration assertions.
 2. **Синхронизировать backend и OpenAPI**: реализовать collection-scoped audit endpoint; использовать `duplicate_active_contribution`; явно решить статус export endpoint.
-3. **Сделать integration suite обязательной**: разделить unit/integration scripts, fail fast без `TEST_DATABASE_URL`, включить в CI.
+3. **Сделать integration suite обязательной и изолированной**: разделить unit/integration scripts, запретить fallback на `DATABASE_URL`, требовать отдельный `TEST_DATABASE_URL`, fail fast без него и включить suite в CI.
 4. **Исправить login lockout race** и добавить concurrency test.
 5. **Централизовать visibility/authorization policy** и выровнять list/detail/direct access semantics для former staged member.
 6. После исправлений повторить полный набор: `pnpm lint`, `pnpm typecheck`, unit tests, integration tests с БД, API build, contract validation.
