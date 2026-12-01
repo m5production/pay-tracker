@@ -576,18 +576,18 @@ pnpm --filter @pay-tracker/contracts generate
 
 Задачи:
 
-- [ ] Реализовать personal statistics page с выбором периода и корректной date-only boundary semantics.
-- [ ] Отображать confirmed total, contribution statuses по collections/stages и unpaid obligations с учётом `startStage`.
-- [ ] Корректно объяснять в UI, что `totalConfirmedAmountMinor` включает только confirmed contributions за выбранный период, а unpaid показывает текущие обязательства активного участника.
-- [ ] Реализовать global audit view для admin и collection audit view для admin/moderator с фильтрами и пагинацией.
-- [ ] Отображать audit events русскоязычно, не раскрывая secrets/tokens/passwords/hashes/file contents.
-- [ ] Не реализовывать CSV/XLSX export UI как Must, пока BR-STAT-05 не введён в release scope отдельным решением.
+- [x] Реализовать personal statistics page с выбором периода и корректной date-only boundary semantics.
+- [x] Отображать confirmed total, contribution statuses по collections/stages и unpaid obligations с учётом `startStage`.
+- [x] Корректно объяснять в UI, что `totalConfirmedAmountMinor` включает только confirmed contributions за выбранный период, а unpaid показывает текущие обязательства активного участника.
+- [x] Реализовать global audit view для admin и collection audit view для admin/moderator с фильтрами и пагинацией.
+- [x] Отображать audit events русскоязычно, не раскрывая secrets/tokens/passwords/hashes/file contents.
+- [x] Не реализовывать CSV/XLSX export UI как Must, пока BR-STAT-05 не введён в release scope отдельным решением.
 
 Контроль завершения:
 
-- [ ] Statistics UI совпадает с backend integration scenarios для периода, `paymentDate`, `startStage` и former member cutoff.
-- [ ] Audit view доступен по ролям и корректно обрабатывает `403` для user.
-- [ ] Tests покрывают period selection, totals explanation, unpaid list и audit role visibility.
+- [x] Statistics UI совпадает с backend integration scenarios для периода, `paymentDate`, `startStage` и former member cutoff.
+- [x] Audit view доступен по ролям и корректно обрабатывает `403` для user.
+- [x] Tests покрывают period selection, totals explanation, unpaid list и audit role visibility.
 
 #### 11.8. Frontend production packaging и browser acceptance
 
