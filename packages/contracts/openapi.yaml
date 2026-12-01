@@ -203,6 +203,20 @@ paths:
         '403': { $ref: '#/components/responses/CsrfProblem' }
         '500': { $ref: '#/components/responses/InternalProblem' }
 
+  /users/directory:
+    get:
+      tags: [users]
+      operationId: listUserDirectory
+      summary: Look up active users for membership management
+      description: Moderator/admin only. Returns up to 20 active users matching a case-insensitive display name or email fragment; without a query returns the first active users ordered by display name. Deleted users are never included.
+      security: [ { cookieAuth: [] } ]
+      parameters:
+        - { name: query, in: query, schema: { type: string, minLength: 1, maxLength: 200 }, description: Case-insensitive display name or email fragment }
+      responses:
+        '200': { description: Active user directory entries, content: { application/json: { schema: { $ref: '#/components/schemas/UserDirectoryPage' } } } }
+        '401': { $ref: '#/components/responses/UnauthenticatedProblem' }
+        '403': { $ref: '#/components/responses/ForbiddenProblem' }
+        '500': { $ref: '#/components/responses/InternalProblem' }
   /admin/users:
     get:
       tags: [admin]
@@ -586,7 +600,7 @@ paths:
       tags: [members]
       operationId: addCollectionMember
       summary: Add an active user to a collection
-      description: Moderator/admin according to lifecycle. For staged collections startStageId defaults to the current stage on the addition date.
+      description: Moderator/admin according to lifecycle. For staged collections startStageId defaults to the current stage on the addition date. Adding a user who is already an active or removed member uses code member_already_exists.
       security: [ { cookieAuth: [], csrfToken: [] } ]
       parameters: [ { $ref: '#/components/parameters/CollectionId' } ]
       requestBody:
@@ -607,7 +621,7 @@ paths:
       tags: [members]
       operationId: updateCollectionMember
       summary: Update member participation settings
-      description: Moderator/admin according to lifecycle. startStageId cannot be moved after a stage for which the member already has an active contribution.
+      description: Moderator/admin according to lifecycle. startStageId cannot be moved after a stage for which the member already has an active contribution; the refusal uses code member_has_active_contribution.
       security: [ { cookieAuth: [], csrfToken: [] } ]
       parameters:
         - { $ref: '#/components/parameters/CollectionId' }
@@ -629,7 +643,7 @@ paths:
       tags: [members]
       operationId: removeCollectionMember
       summary: Remove a member from a collection
-      description: Moderator/admin according to lifecycle. In a regular collection a member with an active contribution cannot be removed.
+      description: Moderator/admin according to lifecycle. In a regular collection a member with an active contribution cannot be removed; the refusal uses code member_has_active_contribution.
       security: [ { cookieAuth: [], csrfToken: [] } ]
       parameters:
         - { $ref: '#/components/parameters/CollectionId' }
@@ -1052,7 +1066,7 @@ components:
       description: Resource not found or inaccessible without revealing existence. Uses code not_found.
       content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
     ConflictProblem:
-      description: Domain invariant or current state conflict. Uses code conflict, duplicate_active_contribution, last_admin_required or email_already_used where applicable.
+      description: Domain invariant or current state conflict. Uses code conflict, duplicate_active_contribution, last_admin_required, email_already_used, member_has_active_contribution or member_already_exists where applicable.
       content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
     InvalidStateProblem:
       description: Invalid lifecycle/status transition. Uses code invalid_state_transition.
@@ -1083,7 +1097,7 @@ components:
         status: { type: integer, minimum: 400, maximum: 599 }
         code:
           type: string
-          enum: [validation_failed, unauthenticated, csrf_token_invalid, forbidden, not_found, conflict, duplicate_active_contribution, invalid_state_transition, idempotency_key_required, payload_too_large, unsupported_media_type, rate_limited, readiness_check_failed, invitation_token_invalid, password_reset_token_invalid, last_admin_required, email_already_used, internal_error]
+          enum: [validation_failed, unauthenticated, csrf_token_invalid, forbidden, not_found, conflict, duplicate_active_contribution, invalid_state_transition, idempotency_key_required, payload_too_large, unsupported_media_type, rate_limited, readiness_check_failed, invitation_token_invalid, password_reset_token_invalid, last_admin_required, email_already_used, member_has_active_contribution, member_already_exists, internal_error]
         detail: { type: string }
         errors:
           type: array
@@ -1130,6 +1144,18 @@ components:
         page: { type: integer, minimum: 1 }
         pageSize: { type: integer, minimum: 1, maximum: 100 }
         totalItems: { type: integer, minimum: 0 }
+    UserDirectoryEntry:
+      type: object
+      required: [id, displayName, email]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        displayName: { type: string, minLength: 1, maxLength: 100 }
+        email: { type: string, format: email, maxLength: 320 }
+    UserDirectoryPage:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/UserDirectoryEntry' } }
     SessionResponse:
       type: object
       required: [user, csrfToken, expiresAt]
