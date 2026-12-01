@@ -1,11 +1,11 @@
 import { Button, Center, Container, Loader, Stack, Text, Title } from '@mantine/core';
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 
 import { useCurrentSession } from '../entities/session';
 import { isApiProblemError } from '../shared/api';
 import { ErrorAlert } from '../shared/ui';
 
-function FullPageLoader({ label }: { label: string }) {
+export function FullPageLoader({ label }: { label: string }) {
   return (
     <Center mih="100vh">
       <Loader aria-label={label} />
@@ -64,7 +64,7 @@ export function NotFoundPage() {
       <Stack>
         <Title order={1}>Страница не найдена</Title>
         <Text c="dimmed">Проверьте адрес или вернитесь на главную.</Text>
-        <Button component="a" href="/">
+        <Button component={Link} to="/">
           На главную
         </Button>
       </Stack>

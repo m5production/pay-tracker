@@ -39,10 +39,14 @@ describe('ProfilePage', () => {
     expect(request.headers.get('X-CSRF-Token')).toBe('csrf-token-for-test');
     expect(await request.json()).toEqual({ displayName: 'Иван Петров' });
     expect(queryClient.getQueryData(sessionQueryKeys.current)).toMatchObject({ user: updatedUser });
+
+    await user.type(input, '!');
+    expect(screen.queryByText('Отображаемое имя обновлено.')).not.toBeInTheDocument();
   });
 
-  it('refreshes CSRF after rejection and retries without losing the edited display name', async () => {
+  it('refreshes CSRF and retries once without losing the edited display name', async () => {
     const updatedUser = { ...testSession.user, displayName: 'Иван Петров' };
+    const refreshedSession = { ...testSession, csrfToken: 'refreshed-csrf-token' };
     let profilePatchCount = 0;
     const fetchMock = vi.fn<typeof fetch>(async (input) => {
       const request = input as Request;
@@ -52,7 +56,7 @@ describe('ProfilePage', () => {
           ? problemResponse(403, 'csrf_token_invalid')
           : jsonResponse(updatedUser);
       }
-      return jsonResponse(testSession);
+      return jsonResponse(refreshedSession);
     });
     vi.stubGlobal('fetch', fetchMock);
     renderProfile();
@@ -63,14 +67,38 @@ describe('ProfilePage', () => {
     await user.type(input, 'Иван Петров');
     await user.click(screen.getByRole('button', { name: 'Сохранить профиль' }));
 
-    expect(await screen.findByText('Сессия обновлена. Повторите действие.')).toBeInTheDocument();
+    expect(await screen.findByText('Отображаемое имя обновлено.')).toBeInTheDocument();
     expect(screen.getByLabelText(/^Отображаемое имя/)).toHaveValue('Иван Петров');
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    expect(profilePatchCount).toBe(2);
+    expect(requestAt(fetchMock, 1).url).toContain('/auth/session');
+    expect(requestAt(fetchMock, 2).headers.get('X-CSRF-Token')).toBe('refreshed-csrf-token');
+  });
 
+  it('surfaces a session refresh failure without claiming that CSRF was refreshed', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async (input) => {
+      const request = input as Request;
+      if (request.url.endsWith('/users/me/profile')) {
+        return problemResponse(403, 'csrf_token_invalid');
+      }
+      return problemResponse(500, 'internal_error');
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const { queryClient } = renderProfile();
+    const user = userEvent.setup();
+
+    const input = screen.getByLabelText(/^Отображаемое имя/);
+    await user.clear(input);
+    await user.type(input, 'Иван Петров');
     await user.click(screen.getByRole('button', { name: 'Сохранить профиль' }));
 
-    expect(await screen.findByText('Отображаемое имя обновлено.')).toBeInTheDocument();
-    expect(profilePatchCount).toBe(2);
+    expect(
+      await screen.findByText('Не удалось сохранить профиль. Попробуйте ещё раз.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Сессия обновлена. Повторите действие.')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/^Отображаемое имя/)).toHaveValue('Иван Петров');
+    expect(queryClient.getQueryData(sessionQueryKeys.current)).toEqual(testSession);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   });
 
   it('changes password, refreshes rotated session CSRF and uses it for the next mutation', async () => {

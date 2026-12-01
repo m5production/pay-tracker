@@ -1,28 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  Anchor,
-  Button,
-  Card,
-  Container,
-  PasswordInput,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from '@mantine/core';
+import { Anchor, Button, Card, Container, Stack, Text, TextInput, Title } from '@mantine/core';
 import { login } from '@pay-tracker/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { z } from 'zod';
-
 import { storeSession } from '../../../entities/session';
 import { apiErrorMessage, unwrapApiResult } from '../../../shared/api';
-import { ErrorAlert } from '../../../shared/ui';
+import { requiredPasswordSchema, z } from '../../../shared/lib/validation';
+import { AppPasswordInput, ErrorAlert } from '../../../shared/ui';
 
 const loginFormSchema = z.object({
   email: z.email('Введите корректный email').max(320, 'Email слишком длинный'),
-  password: z.string().min(1, 'Введите пароль').max(256, 'Пароль слишком длинный'),
+  password: requiredPasswordSchema(),
 });
 
 type LoginFormValues = z.output<typeof loginFormSchema>;
@@ -88,7 +77,7 @@ export function LoginPage() {
                 error={form.formState.errors.email?.message}
                 {...form.register('email')}
               />
-              <PasswordInput
+              <AppPasswordInput
                 label="Пароль"
                 autoComplete="current-password"
                 required

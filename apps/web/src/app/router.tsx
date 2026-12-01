@@ -1,20 +1,40 @@
+import { lazy, type ReactNode, Suspense } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 
-import { AcceptInvitationPage } from '../pages/accept-invitation';
-import { HomePage } from '../pages/home';
-import { LoginPage } from '../pages/login';
-import { ProfilePage } from '../pages/profile';
-import { ResetPasswordPage } from '../pages/reset-password';
-import { NotFoundPage, PublicOnly, RequireAuth } from './guards';
+import { FullPageLoader, NotFoundPage, PublicOnly, RequireAuth } from './guards';
 import { ProtectedShell } from './protected-shell';
+
+const AcceptInvitationPage = lazy(() =>
+  import('../pages/accept-invitation').then(({ AcceptInvitationPage }) => ({
+    default: AcceptInvitationPage,
+  })),
+);
+const HomePage = lazy(() =>
+  import('../pages/home').then(({ HomePage }) => ({ default: HomePage })),
+);
+const LoginPage = lazy(() =>
+  import('../pages/login').then(({ LoginPage }) => ({ default: LoginPage })),
+);
+const ProfilePage = lazy(() =>
+  import('../pages/profile').then(({ ProfilePage }) => ({ default: ProfilePage })),
+);
+const ResetPasswordPage = lazy(() =>
+  import('../pages/reset-password').then(({ ResetPasswordPage }) => ({
+    default: ResetPasswordPage,
+  })),
+);
+
+function withPageLoader(children: ReactNode) {
+  return <Suspense fallback={<FullPageLoader label="Загружаем страницу" />}>{children}</Suspense>;
+}
 
 export const appRouter = createBrowserRouter([
   {
     element: <PublicOnly />,
     children: [
-      { path: '/login', element: <LoginPage /> },
-      { path: '/reset-password', element: <ResetPasswordPage /> },
-      { path: '/accept-invitation', element: <AcceptInvitationPage /> },
+      { path: '/login', element: withPageLoader(<LoginPage />) },
+      { path: '/reset-password', element: withPageLoader(<ResetPasswordPage />) },
+      { path: '/accept-invitation', element: withPageLoader(<AcceptInvitationPage />) },
     ],
   },
   {
@@ -23,8 +43,8 @@ export const appRouter = createBrowserRouter([
       {
         element: <ProtectedShell />,
         children: [
-          { path: '/', element: <HomePage /> },
-          { path: '/profile', element: <ProfilePage /> },
+          { path: '/', element: withPageLoader(<HomePage />) },
+          { path: '/profile', element: withPageLoader(<ProfilePage />) },
         ],
       },
     ],

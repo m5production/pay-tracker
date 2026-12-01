@@ -3,21 +3,19 @@ import { logout } from '@pay-tracker/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 
-import { clearSessionState, recoverSessionStateAfterAuthError } from '../../../../entities/session';
-import { isApiProblemError, unwrapApiResult } from '../../../../shared/api';
+import { clearSessionState, runWithSessionRecovery } from '../../../../entities/session';
+import { assertApiSuccess, isApiProblemError } from '../../../../shared/api';
 
 export function LogoutButton() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const logoutMutation = useMutation({
-    mutationFn: async () => unwrapApiResult(await logout()),
+    mutationFn: () =>
+      runWithSessionRecovery(queryClient, async () => assertApiSuccess(await logout())),
     onSuccess: () => {
       clearSessionState(queryClient);
       queryClient.clear();
       navigate('/login', { replace: true });
-    },
-    onError: (error) => {
-      recoverSessionStateAfterAuthError(queryClient, error);
     },
   });
 

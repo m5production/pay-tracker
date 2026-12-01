@@ -4,7 +4,13 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { sessionQueryKeys } from '../../../entities/session';
-import { jsonResponse, renderWithProviders, requestAt, testSession } from '../../../shared/test';
+import {
+  jsonResponse,
+  problemResponse,
+  renderWithProviders,
+  requestAt,
+  testSession,
+} from '../../../shared/test';
 import { AcceptInvitationPage } from './accept-invitation-page';
 
 describe('AcceptInvitationPage', () => {
@@ -48,5 +54,25 @@ describe('AcceptInvitationPage', () => {
     await logout();
 
     expect(requestAt(fetchMock, 1).headers.get('X-CSRF-Token')).toBe('csrf-token-for-test');
+  });
+
+  it('maps an invalid invitation token machine code to a friendly error', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(async () => problemResponse(400, 'invitation_token_invalid')),
+    );
+    renderWithProviders(<AcceptInvitationPage />, { initialEntries: ['/?token=expired-token'] });
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText(/^Отображаемое имя/), 'Иван Иванов');
+    await user.type(screen.getByLabelText(/^Пароль/), 'password-123');
+    await user.type(screen.getByLabelText(/^Повторите пароль/), 'password-123');
+    await user.click(screen.getByRole('button', { name: 'Создать аккаунт' }));
+
+    expect(
+      await screen.findByText(
+        'Приглашение недействительно или истекло. Попросите администратора отправить новое приглашение.',
+      ),
+    ).toBeInTheDocument();
   });
 });

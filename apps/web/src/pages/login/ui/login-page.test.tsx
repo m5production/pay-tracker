@@ -21,6 +21,14 @@ async function submitLogin(email: string, password: string) {
 }
 
 describe('LoginPage', () => {
+  it('renders a keyboard-accessible Russian password visibility toggle', () => {
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>());
+    renderWithProviders(<LoginPage />);
+
+    const toggle = screen.getByRole('button', { name: 'Показать или скрыть пароль' });
+    expect(toggle).toHaveAttribute('tabindex', '0');
+  });
+
   it('logs in, stores the session and does not send the repeat password field', async () => {
     const fetchMock = vi.fn<typeof fetch>(async () => jsonResponse(testSession));
     vi.stubGlobal('fetch', fetchMock);

@@ -1,24 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  Anchor,
-  Button,
-  Card,
-  Container,
-  PasswordInput,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from '@mantine/core';
+import { Anchor, Button, Card, Container, Stack, Text, TextInput, Title } from '@mantine/core';
 import { acceptInvitation } from '@pay-tracker/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { z } from 'zod';
-
 import { storeSession } from '../../../entities/session';
-import { apiErrorMessage, isApiProblemError, unwrapApiResult } from '../../../shared/api';
-import { ErrorAlert } from '../../../shared/ui';
+import { apiErrorMessage, unwrapApiResult } from '../../../shared/api';
+import { newPasswordSchema, z } from '../../../shared/lib/validation';
+import { AppPasswordInput, ErrorAlert } from '../../../shared/ui';
 
 const acceptInvitationSchema = z
   .object({
@@ -27,7 +16,7 @@ const acceptInvitationSchema = z
       .trim()
       .min(1, 'Введите отображаемое имя')
       .max(100, 'Имя слишком длинное'),
-    password: z.string().min(8, 'Пароль должен содержать минимум 8 символов').max(256),
+    password: newPasswordSchema,
     repeatPassword: z.string().min(1, 'Повторите пароль'),
   })
   .refine((values) => values.password === values.repeatPassword, {
@@ -38,14 +27,9 @@ const acceptInvitationSchema = z
 type AcceptInvitationValues = z.output<typeof acceptInvitationSchema>;
 
 function acceptErrorMessage(error: unknown): string {
-  if (
-    isApiProblemError(error, 'validation_failed') &&
-    error.problem?.detail === 'Invalid or expired invitation token'
-  ) {
-    return 'Приглашение недействительно или истекло. Попросите администратора отправить новое приглашение.';
-  }
-
   return apiErrorMessage(error, 'Не удалось принять приглашение. Попробуйте ещё раз.', {
+    invitation_token_invalid:
+      'Приглашение недействительно или истекло. Попросите администратора отправить новое приглашение.',
     conflict: 'Это приглашение уже использовано или отозвано.',
     rate_limited: 'Слишком много попыток. Попробуйте позже.',
   });
@@ -93,14 +77,14 @@ function AcceptInvitationForm({ token }: { token: string }) {
             error={form.formState.errors.displayName?.message}
             {...form.register('displayName')}
           />
-          <PasswordInput
+          <AppPasswordInput
             label="Пароль"
             autoComplete="new-password"
             required
             error={form.formState.errors.password?.message}
             {...form.register('password')}
           />
-          <PasswordInput
+          <AppPasswordInput
             label="Повторите пароль"
             autoComplete="new-password"
             required

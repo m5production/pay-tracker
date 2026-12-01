@@ -1,6 +1,7 @@
 export { fetchCurrentSession, sessionQueryKeys, useCurrentSession } from './model/current-session';
 export {
   clearSessionState,
-  recoverSessionStateAfterAuthError,
+  refreshSessionState,
+  runWithSessionRecovery,
   storeSession,
 } from './model/session-state';

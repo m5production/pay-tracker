@@ -38,14 +38,23 @@ export function normalizeApiError(error: unknown, status?: number): ApiProblemEr
   return new ApiProblemError(null, status);
 }
 
-export function unwrapApiResult<TData>(result: {
-  data?: TData;
+type ApiResult = {
   error?: unknown;
   response?: Response;
-}): NonNullable<TData> {
+};
+
+export function assertApiSuccess(result: ApiResult): void {
   if (result.error !== undefined) {
     throw normalizeApiError(result.error, result.response?.status);
   }
+}
+
+export function unwrapApiResult<TData>(
+  result: ApiResult & {
+    data?: TData;
+  },
+): NonNullable<TData> {
+  assertApiSuccess(result);
 
   if (result.data === undefined) {
     throw new ApiProblemError(null, result.response?.status);

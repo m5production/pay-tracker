@@ -1,31 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  Anchor,
-  Button,
-  Card,
-  Container,
-  PasswordInput,
-  Stack,
-  Text,
-  TextInput,
-  Title,
-} from '@mantine/core';
+import { Anchor, Button, Card, Container, Stack, Text, TextInput, Title } from '@mantine/core';
 import { confirmPasswordReset, requestPasswordReset } from '@pay-tracker/contracts';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useSearchParams } from 'react-router-dom';
-import { z } from 'zod';
-
-import { apiErrorMessage, isApiProblemError, unwrapApiResult } from '../../../shared/api';
-import { ErrorAlert } from '../../../shared/ui';
+import { apiErrorMessage, assertApiSuccess, unwrapApiResult } from '../../../shared/api';
+import { newPasswordSchema, z } from '../../../shared/lib/validation';
+import { AppPasswordInput, ErrorAlert } from '../../../shared/ui';
 
 const requestSchema = z.object({
   email: z.email('Введите корректный email').max(320, 'Email слишком длинный'),
 });
 const confirmSchema = z
   .object({
-    newPassword: z.string().min(8, 'Пароль должен содержать минимум 8 символов').max(256),
+    newPassword: newPasswordSchema,
     repeatPassword: z.string().min(1, 'Повторите пароль'),
   })
   .refine((values) => values.newPassword === values.repeatPassword, {
@@ -37,14 +26,9 @@ type RequestValues = z.output<typeof requestSchema>;
 type ConfirmValues = z.output<typeof confirmSchema>;
 
 function resetErrorMessage(error: unknown): string {
-  if (
-    isApiProblemError(error, 'validation_failed') &&
-    error.problem?.detail === 'Invalid or expired password reset token'
-  ) {
-    return 'Ссылка для сброса пароля недействительна или истекла. Запросите новую ссылку.';
-  }
-
   return apiErrorMessage(error, 'Не удалось выполнить операцию. Попробуйте ещё раз.', {
+    password_reset_token_invalid:
+      'Ссылка для сброса пароля недействительна или истекла. Запросите новую ссылку.',
     rate_limited: 'Слишком много попыток. Попробуйте позже.',
   });
 }
@@ -115,7 +99,7 @@ function ConfirmResetForm({ token }: { token: string }) {
   });
   const mutation = useMutation({
     mutationFn: async (values: ConfirmValues) =>
-      unwrapApiResult(
+      assertApiSuccess(
         await confirmPasswordReset({ body: { token, newPassword: values.newPassword } }),
       ),
     onSuccess: () => setSubmitted(true),
@@ -144,14 +128,14 @@ function ConfirmResetForm({ token }: { token: string }) {
       {mutation.isError ? <ErrorAlert message={resetErrorMessage(mutation.error)} /> : null}
       <form onSubmit={form.handleSubmit((values) => mutation.mutate(values))} noValidate>
         <Stack>
-          <PasswordInput
+          <AppPasswordInput
             label="Новый пароль"
             autoComplete="new-password"
             required
             error={form.formState.errors.newPassword?.message}
             {...form.register('newPassword')}
           />
-          <PasswordInput
+          <AppPasswordInput
             label="Повторите пароль"
             autoComplete="new-password"
             required

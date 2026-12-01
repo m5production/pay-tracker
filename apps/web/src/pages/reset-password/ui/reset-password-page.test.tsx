@@ -42,7 +42,11 @@ describe('ResetPasswordPage', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn<typeof fetch>(async () =>
-        problemResponse(400, 'validation_failed', 'Invalid or expired password reset token'),
+        problemResponse(
+          400,
+          'password_reset_token_invalid',
+          'Invalid or expired password reset token',
+        ),
       ),
     );
     renderWithProviders(<ResetPasswordPage />, { initialEntries: ['/?token=expired-token'] });
