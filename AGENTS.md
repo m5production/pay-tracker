@@ -117,4 +117,5 @@ Branch rules:
 
 - After changes, run at least `pnpm lint`. Once applications exist, also run `pnpm typecheck` and relevant tests.
 - Biome checks only JS/TS/JSON/CSS. Do not mass-format Markdown/YAML or rewrite documentation unless that is the explicit task.
+- When a review identifies a recurring class of problems, fix the underlying shared mechanism or contract rather than patching individual occurrences inconsistently.
 - Never perform destructive git/database operations without explicit user confirmation.
