@@ -22,7 +22,8 @@ class ResizeObserverMock {
   disconnect() {}
 }
 
-vi.stubGlobal('ResizeObserver', ResizeObserverMock);
+Object.defineProperty(window, 'ResizeObserver', { writable: true, value: ResizeObserverMock });
+Object.defineProperty(Element.prototype, 'scrollIntoView', { writable: true, value: () => {} });
 
 afterEach(() => {
   cleanup();

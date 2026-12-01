@@ -21,7 +21,7 @@ type RenderWithProvidersOptions = {
 export function renderWithProviders(ui: ReactElement, options: RenderWithProvidersOptions = {}) {
   const queryClient = options.queryClient ?? createTestQueryClient();
   const result = render(
-    <MantineProvider>
+    <MantineProvider env="test">
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={options.initialEntries ?? ['/']}>{ui}</MemoryRouter>
       </QueryClientProvider>

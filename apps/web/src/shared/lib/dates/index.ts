@@ -4,5 +4,6 @@ export {
   calendarDateStartUtc,
   formatAcceptanceWindowHint,
   formatLocalDateTime,
+  formatLocalTimestamp,
   parseCalendarDate,
 } from './date-boundaries';

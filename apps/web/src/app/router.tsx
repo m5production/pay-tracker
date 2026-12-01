@@ -4,6 +4,17 @@ import { createBrowserRouter } from 'react-router-dom';
 import { FullPageLoader, NotFoundPage, PublicOnly, RequireAuth } from './guards';
 import { ProtectedShell } from './protected-shell';
 
+const AdminInvitationsPage = lazy(() =>
+  import('../pages/admin-invitations').then(({ AdminInvitationsPage }) => ({
+    default: AdminInvitationsPage,
+  })),
+);
+const AdminUserPage = lazy(() =>
+  import('../pages/admin-user').then(({ AdminUserPage }) => ({ default: AdminUserPage })),
+);
+const AdminUsersPage = lazy(() =>
+  import('../pages/admin-users').then(({ AdminUsersPage }) => ({ default: AdminUsersPage })),
+);
 const AcceptInvitationPage = lazy(() =>
   import('../pages/accept-invitation').then(({ AcceptInvitationPage }) => ({
     default: AcceptInvitationPage,
@@ -45,6 +56,9 @@ export const appRouter = createBrowserRouter([
         children: [
           { path: '/', element: withPageLoader(<HomePage />) },
           { path: '/profile', element: withPageLoader(<ProfilePage />) },
+          { path: '/admin/users', element: withPageLoader(<AdminUsersPage />) },
+          { path: '/admin/users/:userId', element: withPageLoader(<AdminUserPage />) },
+          { path: '/admin/invitations', element: withPageLoader(<AdminInvitationsPage />) },
         ],
       },
     ],

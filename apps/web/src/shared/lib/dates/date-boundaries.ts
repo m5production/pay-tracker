@@ -70,6 +70,16 @@ export function formatLocalDateTime(value: Date | string, timeZone?: string): st
   return `${time}, ${calendarDate}`;
 }
 
+export function formatLocalTimestamp(value: Date | string, timeZone?: string): string {
+  const date = typeof value === 'string' ? new Date(value) : value;
+
+  return new Intl.DateTimeFormat('ru-RU', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone: resolveTimeZone(timeZone),
+  }).format(date);
+}
+
 export function formatAcceptanceWindowHint(
   startDate: string,
   endDate: string,

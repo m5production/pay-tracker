@@ -5,6 +5,7 @@ import {
   calendarDateStartUtc,
   formatAcceptanceWindowHint,
   formatLocalDateTime,
+  formatLocalTimestamp,
   parseCalendarDate,
 } from './date-boundaries';
 
@@ -30,5 +31,11 @@ describe('calendar date boundaries', () => {
 
   it('formats timestamps in local time with time first', () => {
     expect(formatLocalDateTime('2026-11-30T21:30:00.000Z', 'UTC')).toBe('21:30, 30 ноября');
+  });
+
+  it('formats full timestamps with year in the user time zone', () => {
+    expect(formatLocalTimestamp('2026-11-30T21:30:00.000Z', 'Europe/Moscow')).toBe(
+      '01.12.2026, 00:30',
+    );
   });
 });
