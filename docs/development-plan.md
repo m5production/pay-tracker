@@ -595,22 +595,22 @@ pnpm --filter @pay-tracker/contracts generate
 
 Задачи:
 
-- [ ] Добавить production Dockerfile/static web server для `apps/web` в соответствии с deploy architecture: отдельный `web` container за Caddy, immutable base image versions/digests.
-- [ ] Проверить SPA fallback routing, `/` → frontend и `/api` → backend через Caddy.
-- [ ] Обновить deploy docs `.env.example`/operations checklist для `WEB_VERSION` и frontend image release.
-- [ ] Настроить browser E2E tests против local Docker environment: browser → API → PostgreSQL → worker → Mailpit/MinIO.
-- [ ] Провести browser acceptance критических Must-сценариев: invitation registration, login/reset, admin users, collection lifecycle, staged collections, members, contributions, receipts, notes, visibility, statistics и audit.
-- [ ] Проверить mobile viewport/adaptive layout и русскоязычность всех пользовательских экранов.
-- [ ] Проверить отсутствие терминов `payment/comment` в user-facing API/UI semantics и отсутствие auth tokens в browser storage.
-- [ ] Обновить traceability matrix: закрыть NFR-DATA-05/NFR-UX-01 и зафиксировать статус NFR-UX-02.
+- [x] Добавить production Dockerfile/static web server для `apps/web` в соответствии с deploy architecture: отдельный `web` container за Caddy, immutable base image versions/digests.
+- [x] Проверить SPA fallback routing, `/` → frontend и `/api` → backend через Caddy.
+- [x] Обновить deploy docs `.env.example`/operations checklist для `WEB_VERSION` и frontend image release.
+- [x] Настроить browser E2E tests против local Docker environment: browser → API → PostgreSQL → worker → Mailpit/MinIO.
+- [x] Провести browser acceptance критических Must-сценариев: invitation registration, login/reset, admin users, collection lifecycle, staged collections, members, contributions, receipts, notes, visibility, statistics и audit.
+- [x] Проверить mobile viewport/adaptive layout и русскоязычность всех пользовательских экранов.
+- [x] Проверить отсутствие терминов `payment/comment` в user-facing API/UI semantics и отсутствие auth tokens в browser storage.
+- [x] Обновить traceability matrix: закрыть NFR-DATA-05/NFR-UX-01 и зафиксировать статус NFR-UX-02.
 
 Контроль завершения:
 
-- [ ] Все пользовательские Must-сценарии доступны в русскоязычном адаптивном интерфейсе.
-- [ ] Frontend не использует `payment`/`comment` и не хранит auth tokens в localStorage.
-- [ ] Frontend production image собирается и работает за Caddy вместе с API/worker.
-- [ ] Browser E2E suite зелёный против API, DB, worker, email и file storage.
-- [ ] Steiger/Biome/typecheck/tests/build frontend зелёные.
+- [x] Все пользовательские Must-сценарии доступны в русскоязычном адаптивном интерфейсе.
+- [x] Frontend не использует `payment`/`comment` и не хранит auth tokens в localStorage.
+- [x] Frontend production image собирается и работает за Caddy вместе с API/worker.
+- [x] Browser E2E suite зелёный против API, DB, worker, email и file storage.
+- [x] Steiger/Biome/typecheck/tests/build frontend зелёные.
 
 ## 6. Traceability matrix Must-требований
 
@@ -630,9 +630,9 @@ pnpm --filter @pay-tracker/contracts generate
 | Files | NFR-FILE-01 | 7 | Upload validation tests | закрыт |
 | Data, backend-controlled | NFR-DATA-01…04, 06 | 3, 5, 7, 9 | Schema/API/job boundary tests | закрыт |
 | Operations | NFR-OPS-01 (Should) | 10 | Backup/restore drill/checklist | не Must; operational checklist подготовлен |
-| Browser/frontend presentation | NFR-DATA-05, NFR-UX-01; Should: NFR-UX-02 | 11 | Frontend/browser acceptance | не относится к backend-приёмке и остаётся открытым до этапа 11 |
+| Browser/frontend presentation | NFR-DATA-05, NFR-UX-01; Should: NFR-UX-02 | 11 | Frontend/browser acceptance | закрыт для Must (NFR-DATA-05/NFR-UX-01); NFR-UX-02 (Should) реализован в формах и карточке сбора — точные моменты приёма в часовом поясе пользователя |
 
-Примечание: все Must-требования, находящиеся в scope backend, закрыты и промаркированы. Единственные Must-требования вне scope backend-приёмки — browser presentation requirements NFR-DATA-05 и NFR-UX-01; они не могут быть закрыты до frontend-этапа 11 и потому не блокируют backend readiness.
+Примечание: все Must-требования, включая browser presentation requirements NFR-DATA-05 и NFR-UX-01, закрыты и промаркированы после завершения этапа 11 (browser acceptance против production-like docker environment).
 
 ## 7. Критические пользовательские сценарии для финальной приёмки
 
