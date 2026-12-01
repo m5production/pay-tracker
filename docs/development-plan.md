@@ -503,11 +503,11 @@ pnpm --filter @pay-tracker/contracts generate
 
 Контроль завершения:
 
-- [ ] Admin может выполнить invitation → acceptance → user management сценарий полностью в browser.
+- [x] Admin может выполнить invitation → acceptance → user management сценарий полностью в browser.
 - [x] Не-admin не видит admin actions, а прямой переход на route корректно обрабатывается backend `403`.
 - [x] Tests покрывают role reassignment, delete/restore, last-admin error и invitation actions.
 
-Примечание по реализации: admin pages `admin-users`, `admin-user`, `admin-invitations` загружаются lazy; общие role/status labels, badges и admin user query keys вынесены в `entities/user`, повторяющиеся confirm dialog и pagination с русскими aria-label — в `shared/ui`, фильтры и страница хранятся в URL search params через `shared/lib/search-params`. Admin navigation показывается только admin как UX-filter; прямой переход на admin route выполняет запрос и показывает backend `403 forbidden`. Для различения ошибок без разбора `detail` контракт дополнен machine-readable codes `last_admin_required` (delete/demote последнего активного admin) и `email_already_used` (admin profile update и create invitation); backend возвращает их, unit tests проверяют code. `email_already_used` отображается как ошибка поля e-mail. Browser-приёмка сценария invitation → acceptance → user management против real API выполняется вручную admin-учётной записью dev-окружения.
+Примечание по реализации: admin pages `admin-users`, `admin-user`, `admin-invitations` загружаются lazy; общие role/status labels, badges и admin user query keys вынесены в `entities/user`, повторяющиеся confirm dialog и pagination с русскими aria-label — в `shared/ui`, фильтры и страница хранятся в URL search params через `shared/lib/search-params`. Admin navigation показывается только admin как UX-filter; прямой переход на admin route выполняет запрос и показывает backend `403 forbidden`. Для различения ошибок без разбора `detail` контракт дополнен machine-readable codes `last_admin_required` (delete/demote последнего активного admin) и `email_already_used` (admin profile update и create invitation); backend возвращает их, unit tests проверяют code. `email_already_used` отображается как ошибка поля e-mail. Browser-приёмка выполнена в headless Chrome против real API/dev PostgreSQL/worker/Mailpit: admin login, admin navigation, invitation create, acceptance по ссылке из письма, отсутствие admin-навигации у нового user, поиск и detail user, редактирование имени/email, переназначение роли moderator, soft delete/restore, ошибки защиты последнего admin при удалении и понижении роли, resend/revoke invitation и ошибка email_already_used при приглашении существующего пользователя.
 
 #### 11.4. Collections и stages UI
 
