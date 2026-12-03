@@ -463,7 +463,9 @@ maybeTest('expired active collections complete as an audited system transition',
   });
 
   const service = app.get(CollectionsService);
-  assert.equal(await service.completeExpiredCollections(), 1);
+  // The shared test database may contain other expired collections left by
+  // interrupted runs, so only a lower bound is hermetic here.
+  assert.ok((await service.completeExpiredCollections()) >= 1);
   assert.equal(await service.completeExpiredCollections(), 0);
   const updated = await client.collection.findUniqueOrThrow({ where: { id: collection.id } });
   assert.equal(updated.status, CollectionStatus.completed);

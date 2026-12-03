@@ -193,6 +193,15 @@ model LoginAttempt {
   @@map("login_attempts")
 }
 
+model LoginLockout {
+  email        String    @id @db.VarChar(320)
+  failureCount Int       @default(0) @map("failure_count")
+  lockedUntil  DateTime? @map("locked_until") @db.Timestamptz
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("login_lockouts")
+}
+
 model Collection {
   id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   title              String

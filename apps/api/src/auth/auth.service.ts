@@ -84,19 +84,14 @@ export class AuthService {
   ): Promise<IssuedSession> {
     const email = normalizeEmail(input.email);
     const now = new Date();
-    const latestAttempts = await this.database.getClient().loginAttempt.findMany({
-      where: { email },
-      orderBy: { attemptedAt: 'desc' },
-      take: LOGIN_LOCKOUT_FAILURES,
-    });
-    const fifthLatestAttempt = latestAttempts[LOGIN_LOCKOUT_FAILURES - 1];
-    const locked =
-      latestAttempts.length === LOGIN_LOCKOUT_FAILURES &&
-      latestAttempts.every((attempt) => !attempt.succeeded) &&
-      fifthLatestAttempt !== undefined &&
-      fifthLatestAttempt.attemptedAt.getTime() > now.getTime() - LOGIN_LOCKOUT_WINDOW_MS;
 
-    if (locked) {
+    // Cheap pre-check skips the expensive password hash verification while the
+    // lockout is active. The authoritative decision is repeated inside the
+    // serialized transaction below.
+    const existingLockout = await this.database.getClient().loginLockout.findUnique({
+      where: { email },
+    });
+    if (existingLockout?.lockedUntil && existingLockout.lockedUntil > now) {
       rateLimited('Login is temporarily blocked for this email');
     }
 
@@ -109,43 +104,105 @@ export class AuthService {
       user.passwordHash !== null &&
       (await verifyPassword(input.password, user.passwordHash));
 
-    if (!user || !passwordMatches) {
-      await this.recordFailedLogin(email, user?.id ?? null, metadata);
-      unauthenticated();
-    }
-
     const sessionToken = generateOpaqueToken();
     const expiresAt = new Date(now.getTime() + SESSION_IDLE_TIMEOUT_MS);
 
-    return this.unitOfWork.execute(async ({ tx, recordAudit }) => {
-      const session = await tx.session.create({
-        data: {
-          tokenHash: hashOpaqueToken(sessionToken),
-          userId: user.id,
-          expiresAt,
-          ...metadataForAudit(metadata),
-        },
-      });
-      await tx.loginAttempt.create({
-        data: {
-          email,
-          userId: user.id,
-          succeeded: true,
-          ...metadataForAudit(metadata),
-        },
-      });
-      await recordAudit({
-        actorType: AuditActorType.user,
-        actorUserId: user.id,
-        eventType: 'auth.login_succeeded',
-        objectType: AuditObjectType.session,
-        objectId: session.id,
-        after: { email: user.email },
-        ...metadataForAudit(metadata),
-      });
+    type LoginOutcome =
+      | { kind: 'locked' }
+      | { kind: 'failed' }
+      | { kind: 'success'; session: IssuedSession['session']; user: IssuedSession['user'] };
 
-      return { session, sessionToken, user };
-    });
+    const outcome = await this.unitOfWork.execute(
+      async ({ tx, recordAudit }): Promise<LoginOutcome> => {
+        // Serialize concurrent lockout decisions for this email so parallel
+        // attempts cannot bypass the failure counter.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${email}))`;
+        const lockout = await tx.loginLockout.findUnique({ where: { email } });
+        if (lockout?.lockedUntil && lockout.lockedUntil > now) {
+          return { kind: 'locked' };
+        }
+
+        if (!user || !passwordMatches) {
+          const failureCount = (lockout?.failureCount ?? 0) + 1;
+          const locking = failureCount >= LOGIN_LOCKOUT_FAILURES;
+          const lockedUntil = locking ? new Date(now.getTime() + LOGIN_LOCKOUT_WINDOW_MS) : null;
+          await tx.loginLockout.upsert({
+            where: { email },
+            create: { email, failureCount: locking ? 0 : failureCount, lockedUntil },
+            update: { failureCount: locking ? 0 : failureCount, lockedUntil },
+          });
+          const attempt = await tx.loginAttempt.create({
+            data: {
+              email,
+              userId: user?.id ?? null,
+              succeeded: false,
+              ...metadataForAudit(metadata),
+            },
+          });
+          await recordAudit({
+            actorType: AuditActorType.system,
+            actorUserId: user?.id ?? null,
+            eventType: 'auth.login_failed',
+            objectType: user ? AuditObjectType.user : AuditObjectType.session,
+            objectId: auditTargetForUser(user?.id ?? null, attempt.id),
+            after: { email, succeeded: false },
+            ...metadataForAudit(metadata),
+          });
+          if (locking) {
+            await recordAudit({
+              actorType: AuditActorType.system,
+              actorUserId: user?.id ?? null,
+              eventType: 'auth.login_locked',
+              objectType: user ? AuditObjectType.user : AuditObjectType.session,
+              objectId: auditTargetForUser(user?.id ?? null, attempt.id),
+              after: { email, lockedForMinutes: 15 },
+              ...metadataForAudit(metadata),
+            });
+          }
+          return { kind: 'failed' };
+        }
+
+        if (lockout) {
+          await tx.loginLockout.delete({ where: { email } });
+        }
+        const session = await tx.session.create({
+          data: {
+            tokenHash: hashOpaqueToken(sessionToken),
+            userId: user.id,
+            expiresAt,
+            ...metadataForAudit(metadata),
+          },
+        });
+        await tx.loginAttempt.create({
+          data: {
+            email,
+            userId: user.id,
+            succeeded: true,
+            ...metadataForAudit(metadata),
+          },
+        });
+        await recordAudit({
+          actorType: AuditActorType.user,
+          actorUserId: user.id,
+          eventType: 'auth.login_succeeded',
+          objectType: AuditObjectType.session,
+          objectId: session.id,
+          after: { email: user.email },
+          ...metadataForAudit(metadata),
+        });
+
+        return { kind: 'success', session, user };
+      },
+    );
+
+    if (outcome.kind === 'locked') {
+      rateLimited('Login is temporarily blocked for this email');
+    }
+    if (outcome.kind === 'failed') {
+      unauthenticated();
+    }
+
+    return { session: outcome.session, sessionToken, user: outcome.user };
   }
 
   async logout(auth: AuthContext, metadata: RequestMetadata): Promise<void> {
@@ -424,47 +481,5 @@ export class AuthService {
     }
 
     return issued;
-  }
-
-  private async recordFailedLogin(
-    email: string,
-    userId: string | null,
-    metadata: RequestMetadata,
-  ): Promise<void> {
-    await this.unitOfWork.execute(async ({ tx, recordAudit }) => {
-      const attempt = await tx.loginAttempt.create({
-        data: { email, userId, succeeded: false, ...metadataForAudit(metadata) },
-      });
-      await recordAudit({
-        actorType: AuditActorType.system,
-        actorUserId: userId,
-        eventType: 'auth.login_failed',
-        objectType: userId ? AuditObjectType.user : AuditObjectType.session,
-        objectId: auditTargetForUser(userId, attempt.id),
-        after: { email, succeeded: false },
-        ...metadataForAudit(metadata),
-      });
-
-      const latestAttempts = await tx.loginAttempt.findMany({
-        where: { email },
-        orderBy: { attemptedAt: 'desc' },
-        take: LOGIN_LOCKOUT_FAILURES,
-      });
-
-      if (
-        latestAttempts.length === LOGIN_LOCKOUT_FAILURES &&
-        latestAttempts.every((item) => !item.succeeded)
-      ) {
-        await recordAudit({
-          actorType: AuditActorType.system,
-          actorUserId: userId,
-          eventType: 'auth.login_locked',
-          objectType: userId ? AuditObjectType.user : AuditObjectType.session,
-          objectId: auditTargetForUser(userId, attempt.id),
-          after: { email, lockedForMinutes: 15 },
-          ...metadataForAudit(metadata),
-        });
-      }
-    });
   }
 }

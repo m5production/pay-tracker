@@ -1002,4 +1002,11 @@ maybeTest('paymentDate outside the collection window is rejected for all roles',
     { 'idempotency-key': randomUUID() },
   );
   assert.equal(atEnd.statusCode, 409, atEnd.body);
+
+  // Leave no expired active collection behind: the completion sweep test
+  // counts them across the shared test database.
+  await client.collection.update({
+    where: { id: collectionId },
+    data: { status: 'completed', completedAt: new Date() },
+  });
 });

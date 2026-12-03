@@ -499,3 +499,67 @@ maybeTest(
     assert.equal(acceptDeleted.statusCode, 400);
   },
 );
+
+maybeTest('lockout expires after fifteen minutes and the counter restarts', async () => {
+  const suffix = randomUUID();
+  const email = `lockout-expiry-${suffix}@example.test`;
+  await client.user.create({
+    data: {
+      email,
+      displayName: 'Lockout Expiry',
+      passwordHash: await hashPassword(`correct-${suffix}`),
+      status: UserStatus.active,
+    },
+  });
+
+  for (let index = 0; index < 5; index += 1) {
+    assert.equal((await login(email, `wrong-${suffix}`)).statusCode, 401);
+  }
+  assert.equal((await login(email, `correct-${suffix}`)).statusCode, 429);
+  assert.equal(
+    await client.auditEvent.count({
+      where: { eventType: 'auth.login_locked', after: { path: ['email'], equals: email } },
+    }),
+    1,
+  );
+
+  // Expire the lock: the failure counter restarted when the lock began, so a
+  // single new failure must not relock the account.
+  await client.loginLockout.update({
+    where: { email },
+    data: { lockedUntil: new Date(Date.now() - 1000) },
+  });
+  assert.equal((await login(email, `wrong-${suffix}`)).statusCode, 401);
+  assert.equal((await login(email, `correct-${suffix}`)).statusCode, 200);
+  // Successful login clears the counter entirely.
+  assert.equal(await client.loginLockout.count({ where: { email } }), 0);
+});
+
+maybeTest('parallel failed logins cannot bypass the lockout counter', async () => {
+  const suffix = randomUUID();
+  const email = `lockout-parallel-${suffix}@example.test`;
+  await client.user.create({
+    data: {
+      email,
+      displayName: 'Lockout Parallel',
+      passwordHash: await hashPassword(`correct-${suffix}`),
+      status: UserStatus.active,
+    },
+  });
+
+  const results = await Promise.all(
+    Array.from({ length: 10 }, () => login(email, `wrong-${suffix}`)),
+  );
+  for (const result of results) {
+    assert.ok([401, 429].includes(result.statusCode), `unexpected ${result.statusCode}`);
+  }
+  const lockout = await client.loginLockout.findUniqueOrThrow({ where: { email } });
+  assert.ok(lockout.lockedUntil && lockout.lockedUntil > new Date());
+  assert.equal(
+    await client.auditEvent.count({
+      where: { eventType: 'auth.login_locked', after: { path: ['email'], equals: email } },
+    }),
+    1,
+  );
+  assert.equal((await login(email, `correct-${suffix}`)).statusCode, 429);
+});
