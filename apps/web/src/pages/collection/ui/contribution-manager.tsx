@@ -793,8 +793,9 @@ function CreateContributionDialog({
         return false;
       }
     }
-    if (paymentDate > todayUtc) {
-      setValidationError('Дата оплаты не может быть в будущем');
+    const windowEnd = collection.endDate < todayUtc ? collection.endDate : todayUtc;
+    if (paymentDate < collection.startDate || paymentDate > windowEnd) {
+      setValidationError('Дата оплаты должна быть в пределах периода сбора и не в будущем');
       return false;
     }
     setValidationError(null);
@@ -871,7 +872,8 @@ function CreateContributionDialog({
         <TextInput
           label="Дата оплаты"
           type="date"
-          max={todayUtc}
+          min={collection.startDate}
+          max={collection.endDate < todayUtc ? collection.endDate : todayUtc}
           value={paymentDate}
           onChange={(event) => setPaymentDate(event.currentTarget.value)}
         />

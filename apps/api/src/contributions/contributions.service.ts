@@ -246,8 +246,11 @@ export class ContributionsService {
         assertLifecycle(actor, collection);
         const today = utcToday();
         const paymentDate = input.paymentDate ?? today;
-        if (dateIsAfter(paymentDate, today))
-          badRequest('paymentDate must not be later than the current UTC date');
+        const collectionStart = dayString(collection.startDate);
+        const collectionEnd = dayString(collection.endDate);
+        const windowEnd = dateIsBefore(today, collectionEnd) ? today : collectionEnd;
+        if (dateIsBefore(paymentDate, collectionStart) || dateIsAfter(paymentDate, windowEnd))
+          badRequest('paymentDate must be within the collection period and not in the future');
         const privileged = actor.role !== UserRole.user;
         if (!privileged && input.paymentMethod !== PaymentMethod.bank_transfer) forbidden();
         if (!collection.paymentMethods.includes(input.paymentMethod))

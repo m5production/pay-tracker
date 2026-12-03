@@ -284,8 +284,8 @@ maybeTest('staged statistics honors startStage and keeps pending stages unpaid',
   });
   const stageData = [
     { sequence: 1, startDate: isoDay(-10), endDate: isoDay(-5), fixedAmountMinor: 100 },
-    { sequence: 2, startDate: isoDay(-4), endDate: isoDay(5), fixedAmountMinor: 200 },
-    { sequence: 3, startDate: isoDay(6), endDate: isoDay(20), fixedAmountMinor: 300 },
+    { sequence: 2, startDate: isoDay(-4), endDate: isoDay(-1), fixedAmountMinor: 200 },
+    { sequence: 3, startDate: isoDay(0), endDate: isoDay(20), fixedAmountMinor: 300 },
   ];
   const stages = [];
   for (const stage of stageData) {

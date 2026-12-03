@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { serializeProjectedContribution } from '../collections/collection-projection.js';
+import { dateIsAfter, dateIsBefore, utcToday } from '../collections/stage-policy.js';
 import { UnitOfWorkService } from '../database/unit-of-work.service.js';
 import {
   type Collection,
@@ -62,6 +63,13 @@ function unpaidForMembership(
     return [];
   }
 
+  // Obligations that have not started yet are not due: future stages cannot be
+  // paid (BR-STG-06), so they must not count as unpaid.
+  const today = utcToday();
+  if (dateIsBefore(today, dayString(membership.collection.startDate))) {
+    return [];
+  }
+
   const confirmed = contributions.filter(
     (contribution) => contribution.status === ContributionStatus.confirmed,
   );
@@ -83,6 +91,7 @@ function unpaidForMembership(
       : 1;
   return membership.collection.stages
     .filter((stage) => stage.sequence >= firstSequence)
+    .filter((stage) => !dateIsAfter(dayString(stage.startDate), today))
     .filter((stage) => !confirmed.some((contribution) => contribution.stageId === stage.id))
     .map((stage) => ({
       stageId: stage.id,

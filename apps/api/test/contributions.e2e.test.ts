@@ -487,10 +487,10 @@ maybeTest(
     const [firstMember, secondMember] = members;
     assert.ok(firstMember);
     assert.ok(secondMember);
-    const payload = (memberId: string) => ({
+    const payload = (memberId: string, paymentDate = day(0)) => ({
       memberId,
       paymentMethod: 'bank_transfer',
-      paymentDate: day(0),
+      paymentDate,
     });
 
     const beforeStart = await mutate(
@@ -521,7 +521,7 @@ maybeTest(
       'POST',
       `/api/v1/collections/${collectionId}/contributions`,
       adminAuth,
-      payload(firstMember.id),
+      payload(firstMember.id, day(-1)),
       { 'idempotency-key': randomUUID() },
     );
     assert.equal(adminAfterEnd.statusCode, 201, adminAfterEnd.body);
@@ -542,7 +542,7 @@ maybeTest(
       'POST',
       `/api/v1/collections/${collectionId}/contributions`,
       adminAuth,
-      payload(secondMember.id),
+      payload(secondMember.id, day(-1)),
       { 'idempotency-key': randomUUID() },
     );
     assert.equal(adminCompleted.statusCode, 201, adminCompleted.body);
@@ -931,4 +931,75 @@ maybeTest('all invalid contribution status transitions are rejected', async () =
     },
   });
   assert.equal(transitionEvents, 4);
+});
+
+maybeTest('paymentDate outside the collection window is rejected for all roles', async () => {
+  const suffix = randomUUID();
+  const password = `password-${suffix}`;
+  const admin = await user(`window-admin-${suffix}@example.test`, password, UserRole.admin);
+  const auth = await login(admin.email, password);
+  const create = await mutate('POST', '/api/v1/collections', auth, {
+    title: 'Window collection',
+    goal: 'Goal',
+    description: '',
+    startDate: day(0),
+    endDate: day(10),
+    type: 'regular',
+    amountType: 'fixed',
+    fixedAmountMinor: 1000,
+    requireReceipt: false,
+    memberUserIds: [admin.id],
+  });
+  assert.equal(create.statusCode, 201, create.body);
+  const collectionId = create.json().id as string;
+  assert.equal(
+    (await mutate('POST', `/api/v1/collections/${collectionId}/publish`, auth)).statusCode,
+    200,
+  );
+  const member = create.json().members[0] as { id: string };
+
+  const beforeStart = await mutate(
+    'POST',
+    `/api/v1/collections/${collectionId}/contributions`,
+    auth,
+    { memberId: member.id, paymentMethod: 'bank_transfer', paymentDate: day(-1) },
+    { 'idempotency-key': randomUUID() },
+  );
+  assert.equal(beforeStart.statusCode, 400, beforeStart.body);
+
+  const inWindow = await mutate(
+    'POST',
+    `/api/v1/collections/${collectionId}/contributions`,
+    auth,
+    { memberId: member.id, paymentMethod: 'bank_transfer', paymentDate: day(0) },
+    { 'idempotency-key': randomUUID() },
+  );
+  assert.equal(inWindow.statusCode, 201, inWindow.body);
+
+  // Move the collection entirely into the past: even an admin cannot record
+  // a paymentDate later than the collection end date.
+  await client.collection.update({
+    where: { id: collectionId },
+    data: {
+      startDate: new Date(`${day(-10)}T00:00:00.000Z`),
+      endDate: new Date(`${day(-5)}T00:00:00.000Z`),
+    },
+  });
+  const afterEnd = await mutate(
+    'POST',
+    `/api/v1/collections/${collectionId}/contributions`,
+    auth,
+    { memberId: member.id, paymentMethod: 'bank_transfer', paymentDate: day(0) },
+    { 'idempotency-key': randomUUID() },
+  );
+  assert.equal(afterEnd.statusCode, 400, afterEnd.body);
+
+  const atEnd = await mutate(
+    'POST',
+    `/api/v1/collections/${collectionId}/contributions`,
+    auth,
+    { memberId: member.id, paymentMethod: 'bank_transfer', paymentDate: day(-5) },
+    { 'idempotency-key': randomUUID() },
+  );
+  assert.equal(atEnd.statusCode, 409, atEnd.body);
 });
