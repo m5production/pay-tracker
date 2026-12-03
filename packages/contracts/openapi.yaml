@@ -1250,11 +1250,11 @@ components:
     ContributionStatus: { type: string, enum: [pending, confirmed, rejected, revoked] }
     VisibilitySettings:
       type: object
-      required: [members, amounts, comments]
+      required: [members, amounts, notes]
       properties:
         members: { type: boolean }
         amounts: { type: boolean }
-        comments: { type: boolean }
+        notes: { type: boolean }
     Collection:
       type: object
       required: [id, title, goal, description, startDate, endDate, type, amountType, fixedAmountMinor, paymentMethods, status, memberCount]
@@ -1342,7 +1342,7 @@ components:
           allOf:
             - $ref: '#/components/schemas/VisibilitySettings'
             - type: object
-              default: { members: true, amounts: true, comments: true }
+              default: { members: true, amounts: true, notes: true }
         stages:
           type: array
           minItems: 2
