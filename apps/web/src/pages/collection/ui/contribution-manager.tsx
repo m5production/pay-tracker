@@ -34,7 +34,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { invalidateCollectionData } from '../../../entities/collection';
-import { useCurrentSession } from '../../../entities/session';
+import { runWithSessionRecovery, useCurrentSession } from '../../../entities/session';
 import { apiErrorMessage, assertApiSuccess, unwrapApiResult } from '../../../shared/api';
 import { currentUtcCalendarDate, formatCalendarDate } from '../../../shared/lib/dates';
 import { formatMoneyMinor, parseMoneyToMinor } from '../../../shared/lib/money';
@@ -78,6 +78,7 @@ function useInvalidate(collectionId: string) {
 }
 
 export function ContributionManager({ collection }: { collection: CollectionDetails }) {
+  const queryClient = useQueryClient();
   const sessionQuery = useCurrentSession();
   const invalidate = useInvalidate(collection.id);
   const [createDialog, setCreateDialog] = useState<CreateDialogState | null>(null);
@@ -117,7 +118,9 @@ export function ContributionManager({ collection }: { collection: CollectionDeta
 
   const confirmMutation = useMutation({
     mutationFn: async (contributionId: string) =>
-      unwrapApiResult(await confirmContribution({ path: { contributionId } })),
+      runWithSessionRecovery(queryClient, async () =>
+        unwrapApiResult(await confirmContribution({ path: { contributionId } })),
+      ),
     onSuccess: async () => {
       setConfirmTarget(null);
       setActionError(null);
@@ -129,7 +132,9 @@ export function ContributionManager({ collection }: { collection: CollectionDeta
 
   const revokeMutation = useMutation({
     mutationFn: async (contributionId: string) =>
-      unwrapApiResult(await revokeContribution({ path: { contributionId } })),
+      runWithSessionRecovery(queryClient, async () =>
+        unwrapApiResult(await revokeContribution({ path: { contributionId } })),
+      ),
     onSuccess: async () => {
       setRevokeTarget(null);
       setActionError(null);
@@ -346,20 +351,22 @@ function ReceiptCell({
   invalidate: () => Promise<void>;
   canReplace: boolean;
 }) {
+  const queryClient = useQueryClient();
   const [downloading, setDownloading] = useState(false);
   const [replaceOpen, setReplaceOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const replaceMutation = useMutation({
-    mutationFn: async (receiptFile: File) => {
-      assertApiSuccess(
-        await replaceContributionReceipt({
-          path: { contributionId: contribution.id },
-          body: { file: receiptFile },
-        }),
-      );
-    },
+    mutationFn: async (receiptFile: File) =>
+      runWithSessionRecovery(queryClient, async () =>
+        assertApiSuccess(
+          await replaceContributionReceipt({
+            path: { contributionId: contribution.id },
+            body: { file: receiptFile },
+          }),
+        ),
+      ),
     onSuccess: async () => {
       setReplaceOpen(false);
       setFile(null);
@@ -460,6 +467,7 @@ function NotesBlock({
   userId: string | undefined;
   canModerate: boolean;
 }) {
+  const queryClient = useQueryClient();
   const [adding, setAdding] = useState(false);
   const [body, setBody] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -470,11 +478,13 @@ function NotesBlock({
 
   const createMutation = useMutation({
     mutationFn: async (noteBody: string) =>
-      assertApiSuccess(
-        await createContributionNote({
-          path: { contributionId: contribution.id },
-          body: { body: noteBody },
-        }),
+      runWithSessionRecovery(queryClient, async () =>
+        assertApiSuccess(
+          await createContributionNote({
+            path: { contributionId: contribution.id },
+            body: { body: noteBody },
+          }),
+        ),
       ),
     onSuccess: async () => {
       setAdding(false);
@@ -487,7 +497,9 @@ function NotesBlock({
 
   const updateMutation = useMutation({
     mutationFn: async ({ noteId, noteBody }: { noteId: string; noteBody: string }) =>
-      assertApiSuccess(await updateNote({ path: { noteId }, body: { body: noteBody } })),
+      runWithSessionRecovery(queryClient, async () =>
+        assertApiSuccess(await updateNote({ path: { noteId }, body: { body: noteBody } })),
+      ),
     onSuccess: async () => {
       setEditingId(null);
       await invalidate();
@@ -497,7 +509,10 @@ function NotesBlock({
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (noteId: string) => assertApiSuccess(await deleteNote({ path: { noteId } })),
+    mutationFn: async (noteId: string) =>
+      runWithSessionRecovery(queryClient, async () =>
+        assertApiSuccess(await deleteNote({ path: { noteId } })),
+      ),
     onSuccess: async () => {
       setDeleteId(null);
       await invalidate();
@@ -623,16 +638,19 @@ function RejectContributionDialog({
   invalidate: () => Promise<void>;
   onClose: () => void;
 }) {
+  const queryClient = useQueryClient();
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const mutation = useMutation({
     mutationFn: async () =>
-      assertApiSuccess(
-        await rejectContribution({
-          path: { contributionId },
-          body: reason.trim() ? { reason: reason.trim() } : {},
-        }),
+      runWithSessionRecovery(queryClient, async () =>
+        assertApiSuccess(
+          await rejectContribution({
+            path: { contributionId },
+            body: reason.trim() ? { reason: reason.trim() } : {},
+          }),
+        ),
       ),
     onSuccess: async () => {
       onClose();
@@ -678,6 +696,7 @@ function CreateContributionDialog({
   invalidate: () => Promise<void>;
   onClose: () => void;
 }) {
+  const queryClient = useQueryClient();
   const isModerator = mode === 'moderator';
   const isStaged = collection.type === 'staged';
   const members = (collection.members ?? []).filter((m) => !m.removedAt);
@@ -714,7 +733,9 @@ function CreateContributionDialog({
     mutationFn: async () => {
       let receiptUploadId: string | undefined;
       if (file) {
-        const upload = unwrapApiResult(await createReceiptUpload({ body: { file } }));
+        const upload = await runWithSessionRecovery(queryClient, async () =>
+          unwrapApiResult(await createReceiptUpload({ body: { file } })),
+        );
         receiptUploadId = upload.receiptUploadId;
       }
       const body: Record<string, unknown> = {
@@ -725,12 +746,14 @@ function CreateContributionDialog({
       if (!isFixed) body.amountMinor = parseMoneyToMinor(amountRubles) ?? 0;
       if (paymentDate) body.paymentDate = paymentDate;
       if (receiptUploadId) body.receiptUploadId = receiptUploadId;
-      assertApiSuccess(
-        await createContribution({
-          path: { collectionId: collection.id },
-          body: body as never,
-          headers: { 'Idempotency-Key': idempotencyKey },
-        }),
+      await runWithSessionRecovery(queryClient, async () =>
+        assertApiSuccess(
+          await createContribution({
+            path: { collectionId: collection.id },
+            body: body as never,
+            headers: { 'Idempotency-Key': idempotencyKey },
+          }),
+        ),
       );
     },
     onSuccess: async () => {

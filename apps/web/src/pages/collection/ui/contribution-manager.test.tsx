@@ -150,6 +150,51 @@ describe('ContributionManager', () => {
     expect(body.paymentMethod).toBe('bank_transfer');
   });
 
+  it('does not repeat receipt upload when create contribution is retried after CSRF refresh', async () => {
+    const user = userEvent.setup();
+    const refreshedSession = { ...testSession, csrfToken: 'refreshed-csrf-token' };
+    let createAttempts = 0;
+    const fetchMock = renderPage(activeCollection(), {
+      'GET /auth/session': () => jsonResponse(refreshedSession),
+      'POST /receipt-uploads': async () =>
+        jsonResponse(
+          {
+            receiptUploadId: '99999999-9999-4999-8999-999999999999',
+            fileName: 'receipt.png',
+            sizeBytes: 4,
+            contentType: 'image/png',
+            expiresAt: '2026-03-05T11:00:00.000Z',
+          },
+          201,
+        ),
+      [`POST ${collectionPath}/contributions`]: async () => {
+        createAttempts += 1;
+        if (createAttempts === 1) return problemResponse(403, 'csrf_token_invalid');
+        return jsonResponse(testContribution(), 201);
+      },
+    });
+    await screen.findByText('Взносов пока нет');
+    await user.click(screen.getByRole('button', { name: 'Оплатил' }));
+    const dialog = await screen.findByRole('dialog');
+    const file = new File(['1234'], 'receipt.png', { type: 'image/png' });
+    const fileInput = dialog.querySelector('input[type="file"]') as HTMLInputElement;
+    await user.upload(fileInput, file);
+    await user.click(within(dialog).getByRole('button', { name: 'Отправить заявку' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    expect(requestsTo(fetchMock, 'POST', '/receipt-uploads')).toHaveLength(1);
+    expect(requestsTo(fetchMock, 'GET', '/auth/session')).toHaveLength(1);
+    const creates = requestsTo(fetchMock, 'POST', `${collectionPath}/contributions`);
+    expect(creates).toHaveLength(2);
+    expect(creates[0]?.headers.get('X-CSRF-Token')).toBe(testSession.csrfToken);
+    expect(creates[1]?.headers.get('X-CSRF-Token')).toBe('refreshed-csrf-token');
+    expect(creates[1]?.headers.get('idempotency-key')).toBe(
+      creates[0]?.headers.get('idempotency-key'),
+    );
+  });
+
   it('retry after failure reuses the same Idempotency-Key', async () => {
     const user = userEvent.setup();
     let attempts = 0;
@@ -222,6 +267,39 @@ describe('ContributionManager', () => {
         requestsTo(fetchMock, 'POST', `/contributions/${contribution.id}/confirm`),
       ).toHaveLength(1);
     });
+  });
+
+  it('refreshes CSRF and retries contribution confirmation once', async () => {
+    const user = userEvent.setup();
+    const contribution = testContribution();
+    const refreshedAdminSession = { ...adminSession, csrfToken: 'refreshed-csrf-token' };
+    let confirmAttempts = 0;
+    const fetchMock = renderPage(
+      activeCollection({ contributions: [contribution] }),
+      {
+        'GET /auth/session': () => jsonResponse(refreshedAdminSession),
+        [`POST /contributions/${contribution.id}/confirm`]: async () => {
+          confirmAttempts += 1;
+          if (confirmAttempts === 1) return problemResponse(403, 'csrf_token_invalid');
+          return jsonResponse({ ...contribution, status: 'confirmed' });
+        },
+      },
+      adminSession,
+    );
+    await screen.findByText('Заявлен');
+    await user.click(screen.getByRole('button', { name: 'Подтвердить' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Подтвердить' }));
+
+    await waitFor(() => {
+      expect(
+        requestsTo(fetchMock, 'POST', `/contributions/${contribution.id}/confirm`),
+      ).toHaveLength(2);
+    });
+    expect(requestsTo(fetchMock, 'GET', '/auth/session')).toHaveLength(1);
+    const confirms = requestsTo(fetchMock, 'POST', `/contributions/${contribution.id}/confirm`);
+    expect(confirms[0]?.headers.get('X-CSRF-Token')).toBe(adminSession.csrfToken);
+    expect(confirms[1]?.headers.get('X-CSRF-Token')).toBe('refreshed-csrf-token');
   });
 
   it('participant does not see review actions but can revoke own pending claim', async () => {
