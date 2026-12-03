@@ -3,6 +3,7 @@ import {
   Alert,
   Badge,
   Button,
+  Card,
   FileInput,
   Group,
   Modal,
@@ -166,6 +167,64 @@ export function ContributionManager({ collection }: { collection: CollectionDeta
         </Group>
       </Group>
       {actionError ? <Alert color="red">{actionError}</Alert> : null}
+      {canModerate && (collection.pendingContributions?.length ?? 0) > 0 ? (
+        <Card withBorder radius="md" padding="md">
+          <Stack gap="xs">
+            <Title order={3} size="h5">
+              Заявки на проверке
+            </Title>
+            <Table>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Участник</Table.Th>
+                  {isStaged ? <Table.Th>Этап</Table.Th> : null}
+                  <Table.Th>Сумма</Table.Th>
+                  <Table.Th>Дата оплаты</Table.Th>
+                  <Table.Th>Действия</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {collection.pendingContributions?.map((contribution) => {
+                  const member = collection.members?.find((m) => m.id === contribution.memberId);
+                  return (
+                    <Table.Tr key={contribution.id}>
+                      <Table.Td>{member?.user.displayName ?? '—'}</Table.Td>
+                      {isStaged ? (
+                        <Table.Td>
+                          {contribution.stageId
+                            ? (stageLabel.get(contribution.stageId) ?? '—')
+                            : '—'}
+                        </Table.Td>
+                      ) : null}
+                      <Table.Td>
+                        {contribution.amountMinor !== undefined
+                          ? formatMoneyMinor(contribution.amountMinor)
+                          : '—'}
+                      </Table.Td>
+                      <Table.Td>{formatCalendarDate(contribution.paymentDate)}</Table.Td>
+                      <Table.Td>
+                        <Group gap="xs">
+                          <Button size="compact-xs" onClick={() => setConfirmTarget(contribution)}>
+                            Подтвердить
+                          </Button>
+                          <Button
+                            size="compact-xs"
+                            color="red"
+                            variant="light"
+                            onClick={() => setRejectTarget(contribution)}
+                          >
+                            Отклонить
+                          </Button>
+                        </Group>
+                      </Table.Td>
+                    </Table.Tr>
+                  );
+                })}
+              </Table.Tbody>
+            </Table>
+          </Stack>
+        </Card>
+      ) : null}
       {contributions.length === 0 ? (
         <Text c="dimmed">Взносов пока нет</Text>
       ) : (
@@ -725,8 +784,17 @@ function CreateContributionDialog({
 
   const isFixed = collection.amountType === 'fixed';
   const receiptRequired = !isModerator && Boolean(collection.requireReceipt);
+  // Started stages stay payable after their end date (BR-STG-07). For
+  // participants the member's first participation stage limits the choice;
+  // moderators pick a member first and the same limit is applied to them.
+  const effectiveStartStageId = isModerator
+    ? members.find((member) => member.id === memberId)?.startStageId
+    : (collection.viewerMembership?.startStageId ?? null);
+  const startSequence = effectiveStartStageId
+    ? (collection.stages?.find((stage) => stage.id === effectiveStartStageId)?.sequence ?? 1)
+    : 1;
   const payableStages = (collection.stages ?? []).filter(
-    (stage) => stage.endDate >= todayUtc && stage.startDate <= todayUtc,
+    (stage) => stage.startDate <= todayUtc && stage.sequence >= startSequence,
   );
 
   const mutation = useMutation({

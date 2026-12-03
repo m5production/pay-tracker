@@ -7,6 +7,7 @@ import {
   Group,
   Loader,
   Stack,
+  Table,
   Text,
   Title,
 } from '@mantine/core';
@@ -35,6 +36,15 @@ function loadErrorMessage(error: unknown): string {
     not_found: 'Сбор не найден или у вас нет к нему доступа.',
     validation_failed: 'Сбор не найден или у вас нет к нему доступа.',
   });
+}
+
+function stageLabel(
+  stages: { id: string }[] | undefined,
+  stageId: string | null | undefined,
+): string {
+  if (!stages || !stageId) return '—';
+  const index = stages.findIndex((stage) => stage.id === stageId);
+  return index >= 0 ? `Этап ${index + 1}` : '—';
 }
 
 export function CollectionPage() {
@@ -84,7 +94,7 @@ export function CollectionPage() {
             </Text>
           </div>
           <Group gap="xs">
-            {canEdit ? (
+            {role === 'admin' || role === 'moderator' ? (
               <Button component={Link} to={`/collections/${collection.id}/audit`} variant="subtle">
                 Журнал событий
               </Button>
@@ -231,6 +241,50 @@ export function CollectionPage() {
                 </div>
               ) : null}
             </Group>
+            {collection.totals.stages && collection.totals.stages.length > 0 ? (
+              <Table>
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>Этап</Table.Th>
+                    {collection.totals.stages.some((s) => s.confirmedAmountMinor !== undefined) ? (
+                      <Table.Th>Подтверждено</Table.Th>
+                    ) : null}
+                    {collection.totals.stages.some((s) => s.pendingAmountMinor !== undefined) ? (
+                      <Table.Th>На проверке</Table.Th>
+                    ) : null}
+                    <Table.Th>Сдали</Table.Th>
+                    <Table.Th>Не сдали</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {collection.totals.stages.map((stageTotal) => (
+                    <Table.Tr key={stageTotal.stageId}>
+                      <Table.Td>{stageLabel(collection.stages, stageTotal.stageId)}</Table.Td>
+                      {collection.totals?.stages?.some(
+                        (s) => s.confirmedAmountMinor !== undefined,
+                      ) ? (
+                        <Table.Td>
+                          {stageTotal.confirmedAmountMinor !== undefined
+                            ? formatMoneyMinor(stageTotal.confirmedAmountMinor)
+                            : '—'}
+                        </Table.Td>
+                      ) : null}
+                      {collection.totals?.stages?.some(
+                        (s) => s.pendingAmountMinor !== undefined,
+                      ) ? (
+                        <Table.Td>
+                          {stageTotal.pendingAmountMinor !== undefined
+                            ? formatMoneyMinor(stageTotal.pendingAmountMinor)
+                            : '—'}
+                        </Table.Td>
+                      ) : null}
+                      <Table.Td>{stageTotal.paidMemberCount ?? '—'}</Table.Td>
+                      <Table.Td>{stageTotal.unpaidMemberCount ?? '—'}</Table.Td>
+                    </Table.Tr>
+                  ))}
+                </Table.Tbody>
+              </Table>
+            ) : null}
           </Stack>
         </Card>
       ) : null}
