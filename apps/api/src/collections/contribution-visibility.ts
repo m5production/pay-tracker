@@ -15,7 +15,7 @@ export interface VisibilityCollection {
   type: CollectionType;
   visibilityMembers: boolean;
   visibilityAmounts: boolean;
-  visibilityComments: boolean;
+  visibilityNotes: boolean;
 }
 
 export function contributionVisibility(
@@ -42,8 +42,7 @@ export function contributionVisibility(
     cutoff,
     showAmount: (own: boolean) =>
       privileged || own || (canSeeOthers && collection.visibilityAmounts),
-    showNotes: (own: boolean) =>
-      privileged || own || (canSeeOthers && collection.visibilityComments),
+    showNotes: (own: boolean) => privileged || own || (canSeeOthers && collection.visibilityNotes),
     showReceipt: (own: boolean) => privileged || own,
     canSeeContribution: (contribution: {
       userId: string;

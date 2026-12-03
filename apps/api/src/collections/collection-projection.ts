@@ -96,7 +96,7 @@ export function serializeCollectionBase(
       visibility: {
         members: collection.visibilityMembers,
         amounts: collection.visibilityAmounts,
-        comments: collection.visibilityComments,
+        notes: collection.visibilityNotes,
       },
       authorUserId: collection.authorUserId,
       createdAt: collection.createdAt,

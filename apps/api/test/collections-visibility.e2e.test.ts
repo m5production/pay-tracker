@@ -208,7 +208,7 @@ maybeTest(
     const { collectionId, created } = await createCollection(modAuth, {
       memberUserIds: [first.id, second.id],
       access: 'open',
-      visibility: { members: true, amounts: true, comments: true },
+      visibility: { members: true, amounts: true, notes: true },
       paymentMethods: ['bank_transfer', 'cash'],
     });
     const memberByUser = new Map(
@@ -317,7 +317,7 @@ maybeTest(
     assert.ok(!('pendingContributions' in detail.json()));
 
     const hideCommentsOnly = await mutate('PATCH', `/api/v1/collections/${collectionId}`, modAuth, {
-      visibility: { members: true, amounts: true, comments: false },
+      visibility: { members: true, amounts: true, notes: false },
     });
     assert.equal(hideCommentsOnly.statusCode, 200, hideCommentsOnly.body);
     detail = await get(`/api/v1/collections/${collectionId}`, firstAuth);
@@ -328,7 +328,7 @@ maybeTest(
     assert.ok(!('notes' in otherContribution));
 
     const hideAmountsOnly = await mutate('PATCH', `/api/v1/collections/${collectionId}`, modAuth, {
-      visibility: { members: true, amounts: false, comments: true },
+      visibility: { members: true, amounts: false, notes: true },
     });
     assert.equal(hideAmountsOnly.statusCode, 200, hideAmountsOnly.body);
     detail = await get(`/api/v1/collections/${collectionId}`, firstAuth);
@@ -339,7 +339,7 @@ maybeTest(
     assert.equal(otherContribution.notes.length, 1);
 
     const restrictAmounts = await mutate('PATCH', `/api/v1/collections/${collectionId}`, modAuth, {
-      visibility: { members: true, amounts: false, comments: false },
+      visibility: { members: true, amounts: false, notes: false },
     });
     assert.equal(restrictAmounts.statusCode, 200, restrictAmounts.body);
     detail = await get(`/api/v1/collections/${collectionId}`, firstAuth);
@@ -376,7 +376,7 @@ maybeTest(
     assert.ok(!('notes' in foreignContribution.json()));
 
     const hideMembers = await mutate('PATCH', `/api/v1/collections/${collectionId}`, modAuth, {
-      visibility: { members: false, amounts: false, comments: false },
+      visibility: { members: false, amounts: false, notes: false },
     });
     assert.equal(hideMembers.statusCode, 200, hideMembers.body);
     detail = await get(`/api/v1/collections/${collectionId}`, firstAuth);
@@ -465,7 +465,7 @@ maybeTest('staged totals and former-member contribution cutoff are enforced', as
     access: 'closed',
     type: 'staged',
     fixedAmountMinor: undefined,
-    visibility: { members: true, amounts: true, comments: true },
+    visibility: { members: true, amounts: true, notes: true },
     paymentMethods: ['bank_transfer', 'cash'],
     stages: [
       { endDate: day(5), fixedAmountMinor: 1000 },
@@ -573,7 +573,7 @@ maybeTest(
       amountType: 'fixed',
       visibilityMembers: true,
       visibilityAmounts: true,
-      visibilityComments: true,
+      visibilityNotes: true,
       memberUserIds: [former.id, other.id],
       stages: [
         { endDate: day(10), fixedAmountMinor: 100 },

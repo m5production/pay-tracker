@@ -58,8 +58,8 @@ export const collectionCreateSchema = z.object({
   requireReceipt: z.boolean().default(true),
   access: z.enum(CollectionAccess).default(CollectionAccess.closed),
   visibility: z
-    .object({ members: z.boolean(), amounts: z.boolean(), comments: z.boolean() })
-    .default({ members: true, amounts: true, comments: true }),
+    .object({ members: z.boolean(), amounts: z.boolean(), notes: z.boolean() })
+    .default({ members: true, amounts: true, notes: true }),
   stages: z.array(stageInputSchema).min(2).optional(),
   memberUserIds: z.array(z.uuid()).optional(),
 });
@@ -73,7 +73,7 @@ export const collectionUpdateSchema = z
     requireReceipt: z.boolean().optional(),
     access: z.enum(CollectionAccess).optional(),
     visibility: z
-      .object({ members: z.boolean(), amounts: z.boolean(), comments: z.boolean() })
+      .object({ members: z.boolean(), amounts: z.boolean(), notes: z.boolean() })
       .optional(),
     type: z.enum(CollectionType).optional(),
     amountType: z.enum(CollectionAmountType).optional(),
@@ -116,11 +116,11 @@ function serializeStage(stage: Stage) {
     deletedAt: stage.deletedAt,
   };
 }
-function normalizeVisibility(input: { members: boolean; amounts: boolean; comments: boolean }) {
+function normalizeVisibility(input: { members: boolean; amounts: boolean; notes: boolean }) {
   return {
     members: input.members,
     amounts: input.members ? input.amounts : false,
-    comments: input.comments,
+    notes: input.notes,
   };
 }
 
@@ -234,7 +234,7 @@ function collectionSnapshot(collection: Collection, stages: readonly Stage[]) {
     visibility: {
       members: collection.visibilityMembers,
       amounts: collection.visibilityAmounts,
-      comments: collection.visibilityComments,
+      notes: collection.visibilityNotes,
     },
     stages: stageSnapshot(stages),
   };
@@ -544,7 +544,7 @@ export class CollectionsService {
           access: input.access,
           visibilityMembers: visibility.members,
           visibilityAmounts: visibility.amounts,
-          visibilityComments: visibility.comments,
+          visibilityNotes: visibility.notes,
           authorUserId: actor.id,
         },
       });
@@ -643,7 +643,7 @@ export class CollectionsService {
         input.visibility ?? {
           members: before.visibilityMembers,
           amounts: before.visibilityAmounts,
-          comments: before.visibilityComments,
+          notes: before.visibilityNotes,
         },
       );
 
@@ -744,7 +744,7 @@ export class CollectionsService {
           ...(input.access !== undefined ? { access: input.access } : {}),
           visibilityMembers: visibility.members,
           visibilityAmounts: visibility.amounts,
-          visibilityComments: visibility.comments,
+          visibilityNotes: visibility.notes,
         },
       });
 

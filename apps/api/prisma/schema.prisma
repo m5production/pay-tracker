@@ -217,7 +217,7 @@ model Collection {
   access             CollectionAccess     @default(closed)
   visibilityMembers  Boolean              @default(true) @map("visibility_members")
   visibilityAmounts  Boolean              @default(true) @map("visibility_amounts")
-  visibilityComments Boolean              @default(true) @map("visibility_comments")
+  visibilityNotes    Boolean              @default(true) @map("visibility_notes")
   status             CollectionStatus     @default(draft)
   authorUserId       String               @map("author_user_id") @db.Uuid
   author             User                 @relation("CollectionAuthor", fields: [authorUserId], references: [id])
