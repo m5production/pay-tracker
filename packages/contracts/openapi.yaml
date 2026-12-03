@@ -1306,7 +1306,10 @@ components:
             pendingContributions:
               type: array
               description: Present to moderators/admins only.
-              items: { $ref: '#/components/schemas/Contribution' }
+              items: { $ref: '#/components/schemas/ContributionDetails' }
+            viewerMembership:
+              $ref: '#/components/schemas/Member'
+              description: Present when the current user has a membership row in this collection (active or removed). Allows the client to derive participant permissions without reconstructing them from the members list, which may be hidden.
     CollectionPage:
       type: object
       required: [items, page, pageSize, totalItems]
