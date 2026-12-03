@@ -27,7 +27,7 @@ export function testCollection(overrides: Partial<CollectionDetails> = {}): Coll
     paymentMethods: ['bank_transfer'],
     requireReceipt: true,
     access: 'closed',
-    visibility: { members: true, amounts: true, comments: true },
+    visibility: { members: true, amounts: true, notes: true },
     status: 'draft',
     authorUserId: '11111111-1111-4111-8111-111111111111',
     memberCount: 5,

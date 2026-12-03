@@ -346,10 +346,7 @@ export function CollectionForm(props: CollectionFormProps) {
                   {...form.register('visibilityMembers')}
                 />
                 <Switch label="Участники видят суммы" {...form.register('visibilityAmounts')} />
-                <Switch
-                  label="Участники видят комментарии"
-                  {...form.register('visibilityComments')}
-                />
+                <Switch label="Участники видят комментарии" {...form.register('visibilityNotes')} />
               </Stack>
             </Fieldset>
 

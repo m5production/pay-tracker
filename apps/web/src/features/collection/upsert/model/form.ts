@@ -39,7 +39,7 @@ export type CollectionFormValues = {
   access: 'open' | 'closed';
   visibilityMembers: boolean;
   visibilityAmounts: boolean;
-  visibilityComments: boolean;
+  visibilityNotes: boolean;
   stages: StageFormValues[];
 };
 
@@ -82,7 +82,7 @@ export function createCollectionFormSchema(options: { originalEndDate?: string; 
       access: z.enum(['open', 'closed']),
       visibilityMembers: z.boolean(),
       visibilityAmounts: z.boolean(),
-      visibilityComments: z.boolean(),
+      visibilityNotes: z.boolean(),
       stages: z.array(z.object({ key: z.string(), endDate: z.string(), fixedAmount: z.string() })),
     })
     .superRefine((values, ctx) => {
@@ -197,7 +197,7 @@ function visibilityOf(values: CollectionFormValues) {
   return {
     members: values.visibilityMembers,
     amounts: values.visibilityAmounts,
-    comments: values.visibilityComments,
+    notes: values.visibilityNotes,
   };
 }
 
@@ -255,7 +255,7 @@ export function toUpdateRequest(
     if (
       visibility.members !== original.visibility.members ||
       visibility.amounts !== original.visibility.amounts ||
-      visibility.comments !== original.visibility.comments
+      visibility.notes !== original.visibility.notes
     ) {
       request.visibility = visibility;
     }
@@ -316,7 +316,7 @@ export function defaultFormValues(): CollectionFormValues {
     access: 'closed',
     visibilityMembers: true,
     visibilityAmounts: true,
-    visibilityComments: true,
+    visibilityNotes: true,
     stages: [],
   };
 }
@@ -339,7 +339,7 @@ export function formValuesFromCollection(collection: CollectionDetails): Collect
     access: collection.access ?? 'closed',
     visibilityMembers: collection.visibility?.members ?? true,
     visibilityAmounts: collection.visibility?.amounts ?? true,
-    visibilityComments: collection.visibility?.comments ?? true,
+    visibilityNotes: collection.visibility?.notes ?? true,
     stages: fixedStages.map((stage) => ({
       key: newStageKey(),
       endDate: stage.endDate,

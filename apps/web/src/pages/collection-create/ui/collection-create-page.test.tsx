@@ -59,7 +59,7 @@ describe('CollectionCreatePage', () => {
       paymentMethods: ['bank_transfer'],
       requireReceipt: true,
       access: 'closed',
-      visibility: { members: true, amounts: true, comments: true },
+      visibility: { members: true, amounts: true, notes: true },
     });
     expect(body.stages).toBeUndefined();
     expect(requestsTo(fetchMock, 'POST', '/collections')[0]?.headers.get('X-CSRF-Token')).toBe(
