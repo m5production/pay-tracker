@@ -51,7 +51,7 @@ pnpm --filter @pay-tracker/api build
 ```bash
 pnpm --filter @pay-tracker/api prisma:validate
 pnpm --filter @pay-tracker/api migrate:dev
-TEST_DATABASE_URL=postgresql://pay_tracker_dev:pay_tracker_dev_password@127.0.0.1:5432/pay_tracker_dev pnpm --filter @pay-tracker/api test:integration
+TEST_DATABASE_URL=postgresql://pay_tracker_dev:pay_tracker_dev_password@127.0.0.1:5432/pay_tracker_test pnpm --filter @pay-tracker/api test:integration
 ```
 
 Для изменений контракта дополнительно:
@@ -633,6 +633,22 @@ pnpm --filter @pay-tracker/contracts generate
 | Browser/frontend presentation | NFR-DATA-05, NFR-UX-01; Should: NFR-UX-02 | 11 | Frontend/browser acceptance | закрыт для Must (NFR-DATA-05/NFR-UX-01); NFR-UX-02 (Should) реализован в формах и карточке сбора — точные моменты приёма в часовом поясе пользователя |
 
 Примечание: все Must-требования, включая browser presentation requirements NFR-DATA-05 и NFR-UX-01, закрыты и промаркированы после завершения этапа 11 (browser acceptance против production-like docker environment).
+
+### Актуализация 2026-12-03 (аудит соответствия)
+
+Повторный аудит выявил и закрыл расхождения, не видимые по первичной приёмке:
+
+- BR-COL-12/13: черновики редактируются независимо от наступившей даты начала (решение пользователя, глоссарий и требования обновлены).
+- BR-AUD-01: добавлены события `member_added` при создании сбора и `member_start_stage_changed` при массовых переназначениях первого этапа; при удалении этапа участники переназначаются на покрывающий этап, исторические «висячие» ссылки исправлены миграцией.
+- BR-AUTH-10: блокировка входа реализована сериализованным счётчиком (advisory lock) с момента пятой попытки; событие `auth.login_locked` пишется только при фактической блокировке.
+- BR-PAY-11: дата оплаты принимается только в пределах периода сбора и не в будущем (Q-40).
+- BR-STAT-01: будущие этапы и не начавшиеся сборы не считаются неоплаченными обязательствами (Q-39).
+- BR-MBR-07 / BR-VIS: политика видимости взносов унифицирована (`contribution-visibility.ts`) для карточки сбора, списка и одиночного взноса; контракт возвращает `duplicate_active_contribution`.
+- BR-STG-07 / BR-VIS-08 / BR-VIS-09: в интерфейсе доступна оплата прошедших этапов, выводятся итоги по этапам и отдельный список заявок на проверке; в контракт добавлено `viewerMembership`.
+- Терминология: `visibility.comments` переименовано в `visibility.notes` по глоссарию (контракт, БД, backend, frontend).
+- Интеграционные тесты изолированы: запуск только с явным `TEST_DATABASE_URL` на отдельной базе `pay_tracker_test`.
+
+Открытые отклонения, не блокирующие Must-приёмку: `GET /collections/{id}/export` (BR-STAT-05, Could) не реализован; N+1 при подсчёте участников в списке сборов; HSTS отдаётся только для ответов API.
 
 ## 7. Критические пользовательские сценарии для финальной приёмки
 

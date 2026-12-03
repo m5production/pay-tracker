@@ -14,7 +14,7 @@ import { PgBossService } from '../src/jobs/pg-boss.service.js';
 import { encryptTokenForOutbox, tokenEncryptionKey } from '../src/security/token-encryption.js';
 import { createTestConfig } from './test-config.js';
 
-const databaseUrl = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const databaseUrl = process.env.TEST_DATABASE_URL;
 const maybeTest = databaseUrl ? test : test.skip;
 
 let database: DatabaseService;

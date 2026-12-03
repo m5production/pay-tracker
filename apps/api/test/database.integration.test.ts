@@ -17,7 +17,7 @@ import {
   UserStatus,
 } from '../src/generated/prisma/client.js';
 
-const databaseUrl = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
+const databaseUrl = process.env.TEST_DATABASE_URL;
 const maybeTest = databaseUrl ? test : test.skip;
 
 let database: DatabaseService;
