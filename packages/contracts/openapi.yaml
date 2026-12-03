@@ -7,8 +7,11 @@ info:
   description: >-
     HTTP API contract for Pay Tracker 1.0. Base path is /api/v1. Authentication
     uses an opaque server-side session cookie. Cookie-authenticated mutations
-    also require the X-CSRF-Token header. Dates are calendar dates in UTC;
-    timestamps are UTC instants; money is integer kopecks in amountMinor fields.
+    also require the X-CSRF-Token header. A csrf_token_invalid response is
+    produced by the authentication guard before the operation is processed and
+    has no business side effects; after refreshing the session the client may
+    retry the same request once. Dates are calendar dates in UTC; timestamps are
+    UTC instants; money is integer kopecks in amountMinor fields.
 servers:
   - url: /api/v1
 tags:
