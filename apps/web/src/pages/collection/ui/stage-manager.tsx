@@ -153,7 +153,7 @@ export function StageManager({ collection }: StageManagerProps) {
           </Table.Thead>
           <Table.Tbody>
             {stages.map((stage) => {
-              const lockedStage = stageStarted(stage, today);
+              const lockedStage = collection.status !== 'draft' && stageStarted(stage, today);
               return (
                 <Table.Tr key={stage.id}>
                   <Table.Td>{stage.sequence}</Table.Td>

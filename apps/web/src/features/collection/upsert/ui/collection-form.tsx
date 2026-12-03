@@ -57,7 +57,10 @@ type CollectionFormProps = { mode: 'create' } | { mode: 'edit'; collection: Coll
 export function CollectionForm(props: CollectionFormProps) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const locked = props.mode === 'edit' && collectionStarted(props.collection.startDate);
+  const locked =
+    props.mode === 'edit' &&
+    props.collection.status !== 'draft' &&
+    collectionStarted(props.collection.startDate);
   const form = useForm<CollectionFormValues>({
     resolver: zodResolver(
       createCollectionFormSchema({
