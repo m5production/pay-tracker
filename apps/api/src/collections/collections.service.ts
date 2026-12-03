@@ -560,7 +560,8 @@ export class CollectionsService {
       const today = utcToday();
       const beforeStartDate = dateString(before.startDate);
       const beforeEndDate = dateString(before.endDate);
-      const started = !dateIsBefore(today, beforeStartDate);
+      const started =
+        before.status !== CollectionStatus.draft && !dateIsBefore(today, beforeStartDate);
       const desiredType = input.type ?? before.type;
       const desiredAmountType = input.amountType ?? before.amountType;
       const desiredStartDate = input.startDate ?? beforeStartDate;
@@ -837,13 +838,20 @@ export class CollectionsService {
     assertCanEditByStatus(actor, collection);
     if (collection.type !== CollectionType.staged) conflict('Collection is not staged');
     const stages = await activeStages(tx, collectionId);
-    return { collection, stages };
+    const locked =
+      collection.status !== CollectionStatus.draft &&
+      !dateIsBefore(utcToday(), dateString(collection.startDate));
+    return { collection, stages, locked };
   }
 
   async createStage(actor: User, collectionId: string, input: z.output<typeof stageUpsertSchema>) {
     assertModeratorOrAdmin(actor);
     return this.unitOfWork.execute(async ({ tx, recordAudit }) => {
-      const { collection, stages } = await this.loadStageCollection(tx, actor, collectionId);
+      const { collection, stages, locked } = await this.loadStageCollection(
+        tx,
+        actor,
+        collectionId,
+      );
       const rows = planOrBadRequest(() =>
         buildCreatedStagePlan({
           collectionStartDate: dateString(collection.startDate),
@@ -852,6 +860,7 @@ export class CollectionsService {
           existing: existingStagesForPlan(stages),
           input,
           today: utcToday(),
+          locked,
         }),
       );
       const newRow = rows.find((row) => !row.id);
@@ -891,7 +900,11 @@ export class CollectionsService {
   ) {
     assertModeratorOrAdmin(actor);
     return this.unitOfWork.execute(async ({ tx, recordAudit }) => {
-      const { collection, stages } = await this.loadStageCollection(tx, actor, collectionId);
+      const { collection, stages, locked } = await this.loadStageCollection(
+        tx,
+        actor,
+        collectionId,
+      );
       if (!stages.some((stage) => stage.id === stageId)) notFound();
       const rows = planOrBadRequest(() =>
         buildUpdatedStagePlan({
@@ -902,6 +915,7 @@ export class CollectionsService {
           stageId,
           input,
           today: utcToday(),
+          locked,
         }),
       );
       const beforeStage = stages.find((stage) => stage.id === stageId);
@@ -938,7 +952,11 @@ export class CollectionsService {
   async deleteStage(actor: User, collectionId: string, stageId: string) {
     assertModeratorOrAdmin(actor);
     return this.unitOfWork.execute(async ({ tx, recordAudit }) => {
-      const { collection, stages } = await this.loadStageCollection(tx, actor, collectionId);
+      const { collection, stages, locked } = await this.loadStageCollection(
+        tx,
+        actor,
+        collectionId,
+      );
       const target = stages.find((stage) => stage.id === stageId);
       if (!target) notFound();
       const rows = planOrBadRequest(() =>
@@ -949,6 +967,7 @@ export class CollectionsService {
           existing: existingStagesForPlan(stages),
           stageId,
           today: utcToday(),
+          locked,
         }),
       );
       const afterStages = await rewriteStagePlan(tx, collectionId, stages, rows);

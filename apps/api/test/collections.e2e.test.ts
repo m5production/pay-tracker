@@ -488,3 +488,109 @@ maybeTest('expired active collections complete as an audited system transition',
     0,
   );
 });
+
+maybeTest(
+  'draft collection ignores start-date locks, can be restructured and then published',
+  async () => {
+    const suffix = randomUUID();
+    const password = `password-${suffix}`;
+    const admin = await createUser(`draft-admin-${suffix}@example.test`, password, UserRole.admin);
+    const auth = await login(admin.email, password);
+
+    const create = await mutate('POST', '/api/v1/collections', auth, {
+      title: 'Past draft',
+      goal: 'Goal',
+      description: '',
+      startDate: isoDay(-5),
+      endDate: isoDay(30),
+      type: 'staged',
+      amountType: 'fixed',
+      paymentMethods: ['bank_transfer', 'cash'],
+      requireReceipt: false,
+      memberUserIds: [admin.id],
+      stages: [
+        { endDate: isoDay(10), fixedAmountMinor: 100 },
+        { endDate: isoDay(30), fixedAmountMinor: 200 },
+      ],
+    });
+    assert.equal(create.statusCode, 201, create.body);
+    const collectionId = create.json().id as string;
+    const firstStageId = (create.json().stages as { id: string }[])[0]?.id;
+    assert.ok(firstStageId);
+
+    // Locked fields of published collections remain editable while the collection is a draft.
+    const edit = await mutate('PATCH', `/api/v1/collections/${collectionId}`, auth, {
+      startDate: isoDay(-4),
+      paymentMethods: ['bank_transfer'],
+      requireReceipt: true,
+    });
+    assert.equal(edit.statusCode, 200, edit.body);
+    assert.equal(edit.json().startDate, isoDay(-4));
+    assert.deepEqual(edit.json().paymentMethods, ['bank_transfer']);
+    assert.equal(edit.json().requireReceipt, true);
+
+    // A draft may also widen the constraints back before publishing.
+    const widen = await mutate('PATCH', `/api/v1/collections/${collectionId}`, auth, {
+      paymentMethods: ['bank_transfer', 'cash'],
+      requireReceipt: false,
+    });
+    assert.equal(widen.statusCode, 200, widen.body);
+
+    // Stage operations ignore the start-date lock for drafts, even for already started stages.
+    const updateStartedStage = await mutate(
+      'PATCH',
+      `/api/v1/collections/${collectionId}/stages/${firstStageId}`,
+      auth,
+      { endDate: isoDay(10), fixedAmountMinor: 150 },
+    );
+    assert.equal(updateStartedStage.statusCode, 200, updateStartedStage.body);
+
+    const addStage = await mutate('POST', `/api/v1/collections/${collectionId}/stages`, auth, {
+      endDate: isoDay(20),
+      fixedAmountMinor: 300,
+    });
+    assert.equal(addStage.statusCode, 201, addStage.body);
+    const addedStageId = addStage.json().id as string;
+    const deleteStage = await mutate(
+      'DELETE',
+      `/api/v1/collections/${collectionId}/stages/${addedStageId}`,
+      auth,
+    );
+    assert.equal(deleteStage.statusCode, 204, deleteStage.body);
+
+    // Publishing is impossible while the start date is in the past, so the draft can be fixed.
+    const publishEarly = await mutate('POST', `/api/v1/collections/${collectionId}/publish`, auth);
+    assert.equal(publishEarly.statusCode, 409);
+    const fixStart = await mutate('PATCH', `/api/v1/collections/${collectionId}`, auth, {
+      startDate: isoDay(0),
+    });
+    assert.equal(fixStart.statusCode, 200, fixStart.body);
+    const publish = await mutate('POST', `/api/v1/collections/${collectionId}/publish`, auth);
+    assert.equal(publish.statusCode, 200, publish.body);
+
+    // After publication the start-date locks apply again.
+    const lockedEdit = await mutate('PATCH', `/api/v1/collections/${collectionId}`, auth, {
+      startDate: isoDay(1),
+    });
+    assert.equal(lockedEdit.statusCode, 409);
+    const removeMethod = await mutate('PATCH', `/api/v1/collections/${collectionId}`, auth, {
+      paymentMethods: ['bank_transfer'],
+    });
+    assert.equal(removeMethod.statusCode, 409);
+    const turnReceiptOff = await mutate('PATCH', `/api/v1/collections/${collectionId}`, auth, {
+      requireReceipt: false,
+    });
+    assert.equal(turnReceiptOff.statusCode, 200);
+    const turnReceiptOn = await mutate('PATCH', `/api/v1/collections/${collectionId}`, auth, {
+      requireReceipt: true,
+    });
+    assert.equal(turnReceiptOn.statusCode, 409);
+    const lockedStage = await mutate(
+      'PATCH',
+      `/api/v1/collections/${collectionId}/stages/${firstStageId}`,
+      auth,
+      { endDate: isoDay(10), fixedAmountMinor: 100 },
+    );
+    assert.equal(lockedStage.statusCode, 409);
+  },
+);

@@ -156,7 +156,9 @@ function assertLockedStagesUnchanged(
   existing: readonly ExistingStageForPlan[],
   nextRows: readonly StagePlanRow[],
   today: string,
+  locked: boolean,
 ): void {
+  if (!locked) return;
   for (const stage of existing) {
     if (dateIsAfter(stage.startDate, today)) continue;
     const next = nextRows.find((row) => row.id === stage.id);
@@ -176,9 +178,9 @@ function assertFutureStagesDoNotBecomeStarted(
   existing: readonly ExistingStageForPlan[],
   nextRows: readonly StagePlanRow[],
   today: string,
-  collectionStartDate: string,
+  locked: boolean,
 ): void {
-  if (dateIsBefore(today, collectionStartDate)) return;
+  if (!locked) return;
   for (const row of nextRows) {
     const before = existing.find((stage) => stage.id === row.id);
     if (before && dateIsAfter(before.startDate, today) && !dateIsAfter(row.startDate, today)) {
@@ -191,9 +193,9 @@ function assertMutationTargetsFutureStages(
   existing: readonly ExistingStageForPlan[],
   nextRows: readonly StagePlanRow[],
   today: string,
-  collectionStartDate: string,
+  locked: boolean,
 ): void {
-  if (dateIsBefore(today, collectionStartDate)) return;
+  if (!locked) return;
   for (const row of nextRows) {
     const existed = existing.some((stage) => stage.id === row.id);
     if (!existed && !dateIsAfter(row.startDate, today)) {
@@ -209,7 +211,9 @@ export function buildCreatedStagePlan(params: {
   existing: readonly ExistingStageForPlan[];
   input: StagePlanInput;
   today: string;
+  locked?: boolean;
 }): StagePlanRow[] {
+  const locked = params.locked ?? !dateIsBefore(params.today, params.collectionStartDate);
   const rows = materializePlan(
     params.collectionStartDate,
     params.collectionEndDate,
@@ -219,19 +223,9 @@ export function buildCreatedStagePlan(params: {
       { endDate: params.input.endDate, fixedAmountMinor: params.input.fixedAmountMinor },
     ]),
   );
-  assertLockedStagesUnchanged(params.existing, rows, params.today);
-  assertFutureStagesDoNotBecomeStarted(
-    params.existing,
-    rows,
-    params.today,
-    params.collectionStartDate,
-  );
-  assertMutationTargetsFutureStages(
-    params.existing,
-    rows,
-    params.today,
-    params.collectionStartDate,
-  );
+  assertLockedStagesUnchanged(params.existing, rows, params.today, locked);
+  assertFutureStagesDoNotBecomeStarted(params.existing, rows, params.today, locked);
+  assertMutationTargetsFutureStages(params.existing, rows, params.today, locked);
   return rows;
 }
 
@@ -243,13 +237,12 @@ export function buildUpdatedStagePlan(params: {
   stageId: string;
   input: StagePlanInput;
   today: string;
+  locked?: boolean;
 }): StagePlanRow[] {
   const target = params.existing.find((stage) => stage.id === params.stageId);
   if (!target) throw new Error('Stage not found');
-  if (
-    !dateIsBefore(params.today, params.collectionStartDate) &&
-    !dateIsAfter(target.startDate, params.today)
-  ) {
+  const locked = params.locked ?? !dateIsBefore(params.today, params.collectionStartDate);
+  if (locked && !dateIsAfter(target.startDate, params.today)) {
     throw new Error('Started stages cannot be changed');
   }
 
@@ -269,13 +262,8 @@ export function buildUpdatedStagePlan(params: {
       ),
     ),
   );
-  assertLockedStagesUnchanged(params.existing, rows, params.today);
-  assertFutureStagesDoNotBecomeStarted(
-    params.existing,
-    rows,
-    params.today,
-    params.collectionStartDate,
-  );
+  assertLockedStagesUnchanged(params.existing, rows, params.today, locked);
+  assertFutureStagesDoNotBecomeStarted(params.existing, rows, params.today, locked);
   return rows;
 }
 
@@ -286,13 +274,12 @@ export function buildDeletedStagePlan(params: {
   existing: readonly ExistingStageForPlan[];
   stageId: string;
   today: string;
+  locked?: boolean;
 }): StagePlanRow[] {
   const target = params.existing.find((stage) => stage.id === params.stageId);
   if (!target) throw new Error('Stage not found');
-  if (
-    !dateIsBefore(params.today, params.collectionStartDate) &&
-    !dateIsAfter(target.startDate, params.today)
-  ) {
+  const locked = params.locked ?? !dateIsBefore(params.today, params.collectionStartDate);
+  if (locked && !dateIsAfter(target.startDate, params.today)) {
     throw new Error('Started stages cannot be deleted');
   }
 
@@ -311,12 +298,7 @@ export function buildDeletedStagePlan(params: {
     params.amountType,
     remaining,
   );
-  assertLockedStagesUnchanged(params.existing, rows, params.today);
-  assertFutureStagesDoNotBecomeStarted(
-    params.existing,
-    rows,
-    params.today,
-    params.collectionStartDate,
-  );
+  assertLockedStagesUnchanged(params.existing, rows, params.today, locked);
+  assertFutureStagesDoNotBecomeStarted(params.existing, rows, params.today, locked);
   return rows;
 }
