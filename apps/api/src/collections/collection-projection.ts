@@ -297,6 +297,7 @@ export function collectionDetailsProjection(user: User, collection: CollectionWi
   return {
     ...serializeCollectionBase(collection, memberCount, true),
     stages,
+    ...(membership ? { viewerMembership: serializeProjectedMember(membership) } : {}),
     ...(members ? { members } : {}),
     contributions,
     ...(privileged || participating

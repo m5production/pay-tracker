@@ -46,7 +46,7 @@ export const contributionQuerySchema = z.object({
   memberId: z.uuid().optional(),
 });
 export const contributionRejectSchema = z
-  .object({ reason: z.string().max(2000).optional() })
+  .object({ reason: z.string().trim().min(1).max(2000).optional() })
   .default({});
 export const idempotencyKeySchema = z
   .string()
