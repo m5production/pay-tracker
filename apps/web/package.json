@@ -6,7 +6,8 @@
   "scripts": {
     "generate:api": "pnpm --filter @pay-tracker/contracts generate",
     "dev": "pnpm run generate:api && vite",
-    "build": "pnpm run generate:api && tsc -p tsconfig.json --noEmit && vite build",
+    "build": "pnpm run generate:api && tsc -p tsconfig.json --noEmit && vite build && node scripts/check-bundle-budget.mjs",
+    "check:bundle": "node scripts/check-bundle-budget.mjs",
     "typecheck": "pnpm run generate:api && tsc -p tsconfig.json --noEmit",
     "test": "pnpm run generate:api && vitest run",
     "test:watch": "pnpm run generate:api && vitest"

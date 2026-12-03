@@ -13,6 +13,8 @@ COPY tsconfig.base.json ./
 COPY packages/contracts packages/contracts
 COPY apps/web/tsconfig.json apps/web/
 COPY apps/web/index.html apps/web/vite.config.ts apps/web/vitest.setup.ts apps/web/
+COPY apps/web/bundle-budget.json apps/web/
+COPY apps/web/scripts apps/web/scripts
 COPY apps/web/src apps/web/src
 RUN pnpm --filter @pay-tracker/web build
 
