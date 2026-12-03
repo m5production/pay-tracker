@@ -14,10 +14,10 @@ import {
   sessionQueryKeys,
   storeSession,
   useCurrentSession,
-} from '../../../entities/session';
-import { apiErrorMessage, assertApiSuccess, unwrapApiResult } from '../../../shared/api';
-import { newPasswordSchema, requiredPasswordSchema, z } from '../../../shared/lib/validation';
-import { AppPasswordInput, ErrorAlert } from '../../../shared/ui';
+} from '@/entities/session';
+import { apiErrorMessage, assertApiSuccess, unwrapApiResult } from '@/shared/api';
+import { newPasswordSchema, requiredPasswordSchema, z } from '@/shared/lib/validation';
+import { AppPasswordInput, ErrorAlert } from '@/shared/ui';
 
 const profileSchema = z.object({
   displayName: z.string().trim().min(1, 'Введите отображаемое имя').max(100, 'Имя слишком длинное'),

@@ -4,10 +4,10 @@ import { login } from '@pay-tracker/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { storeSession } from '../../../entities/session';
-import { apiErrorMessage, unwrapApiResult } from '../../../shared/api';
-import { requiredPasswordSchema, z } from '../../../shared/lib/validation';
-import { AppPasswordInput, ErrorAlert } from '../../../shared/ui';
+import { storeSession } from '@/entities/session';
+import { apiErrorMessage, unwrapApiResult } from '@/shared/api';
+import { requiredPasswordSchema, z } from '@/shared/lib/validation';
+import { AppPasswordInput, ErrorAlert } from '@/shared/ui';
 
 const loginFormSchema = z.object({
   email: z.email('Введите корректный email').max(320, 'Email слишком длинный'),

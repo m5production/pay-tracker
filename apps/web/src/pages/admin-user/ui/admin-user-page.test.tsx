@@ -3,8 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-
-import { storeSession } from '../../../entities/session';
+import { storeSession } from '@/entities/session';
 import {
   adminSession,
   createTestQueryClient,
@@ -15,7 +14,7 @@ import {
   renderWithProviders,
   requestsTo,
   testUser,
-} from '../../../shared/test';
+} from '@/shared/test';
 import { AdminUserPage } from './admin-user-page';
 
 const userPath = `/admin/users/${testUser().id}`;

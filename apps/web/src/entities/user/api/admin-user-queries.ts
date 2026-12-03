@@ -5,8 +5,7 @@ import {
   type User,
 } from '@pay-tracker/contracts';
 import { type QueryClient, useQuery } from '@tanstack/react-query';
-
-import { unwrapApiResult } from '../../../shared/api';
+import { unwrapApiResult } from '@/shared/api';
 
 export type AdminUsersListParams = NonNullable<ListAdminUsersData['query']>;
 

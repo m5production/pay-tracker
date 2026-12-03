@@ -27,12 +27,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useParams } from 'react-router-dom';
-
-import {
-  runWithSessionRecovery,
-  sessionQueryKeys,
-  useCurrentSession,
-} from '../../../entities/session';
+import { runWithSessionRecovery, sessionQueryKeys, useCurrentSession } from '@/entities/session';
 import {
   adminUserQueryKeys,
   invalidateAdminUserLists,
@@ -42,16 +37,16 @@ import {
   useAdminUser,
   userRoleLabels,
   userRoles,
-} from '../../../entities/user';
+} from '@/entities/user';
 import {
   apiErrorMessage,
   assertApiSuccess,
   isApiProblemError,
   unwrapApiResult,
-} from '../../../shared/api';
-import { formatLocalTimestamp } from '../../../shared/lib/dates';
-import { z } from '../../../shared/lib/validation';
-import { ConfirmDialog, ErrorAlert } from '../../../shared/ui';
+} from '@/shared/api';
+import { formatLocalTimestamp } from '@/shared/lib/dates';
+import { z } from '@/shared/lib/validation';
+import { ConfirmDialog, ErrorAlert } from '@/shared/ui';
 
 const CSRF_MESSAGE = 'Не удалось подтвердить безопасность запроса. Попробуйте ещё раз.';
 const LAST_ADMIN_MESSAGE =

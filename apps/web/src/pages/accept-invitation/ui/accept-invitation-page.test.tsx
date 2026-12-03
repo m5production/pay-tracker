@@ -2,15 +2,14 @@ import { logout } from '@pay-tracker/contracts';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-
-import { sessionQueryKeys } from '../../../entities/session';
+import { sessionQueryKeys } from '@/entities/session';
 import {
   jsonResponse,
   problemResponse,
   renderWithProviders,
   requestAt,
   testSession,
-} from '../../../shared/test';
+} from '@/shared/test';
 import { AcceptInvitationPage } from './accept-invitation-page';
 
 describe('AcceptInvitationPage', () => {

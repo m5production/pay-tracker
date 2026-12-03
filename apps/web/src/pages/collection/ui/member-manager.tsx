@@ -21,13 +21,12 @@ import {
 } from '@pay-tracker/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-
-import { invalidateCollectionData } from '../../../entities/collection';
-import { runWithSessionRecovery, useCurrentSession } from '../../../entities/session';
-import { UserStatusBadge, useUserDirectory } from '../../../entities/user';
-import { apiErrorMessage, assertApiSuccess, unwrapApiResult } from '../../../shared/api';
-import { formatCalendarDate } from '../../../shared/lib/dates';
-import { ConfirmDialog, ErrorAlert } from '../../../shared/ui';
+import { invalidateCollectionData } from '@/entities/collection';
+import { runWithSessionRecovery, useCurrentSession } from '@/entities/session';
+import { UserStatusBadge, useUserDirectory } from '@/entities/user';
+import { apiErrorMessage, assertApiSuccess, unwrapApiResult } from '@/shared/api';
+import { formatCalendarDate } from '@/shared/lib/dates';
+import { ConfirmDialog, ErrorAlert } from '@/shared/ui';
 
 function memberErrorMessage(error: unknown, fallback: string): string {
   return apiErrorMessage(error, fallback, {

@@ -2,8 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-
-import { storeSession } from '../../../entities/session';
+import { storeSession } from '@/entities/session';
 import {
   adminSession,
   createTestQueryClient,
@@ -13,7 +12,7 @@ import {
   requestsTo,
   testCollection,
   testSession,
-} from '../../../shared/test';
+} from '@/shared/test';
 import { CollectionCreatePage } from './collection-create-page';
 
 function renderCreate(session = adminSession) {

@@ -8,17 +8,16 @@ import {
 } from '@pay-tracker/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-
-import { invalidateCollectionData } from '../../../entities/collection';
-import { runWithSessionRecovery, useCurrentSession } from '../../../entities/session';
-import { apiErrorMessage, assertApiSuccess, unwrapApiResult } from '../../../shared/api';
+import { invalidateCollectionData } from '@/entities/collection';
+import { runWithSessionRecovery, useCurrentSession } from '@/entities/session';
+import { apiErrorMessage, assertApiSuccess, unwrapApiResult } from '@/shared/api';
 import {
   currentUtcCalendarDate,
   formatAcceptanceWindowHint,
   formatCalendarDate,
-} from '../../../shared/lib/dates';
-import { formatMoneyInput, formatMoneyMinor, parseMoneyToMinor } from '../../../shared/lib/money';
-import { ConfirmDialog, ErrorAlert } from '../../../shared/ui';
+} from '@/shared/lib/dates';
+import { formatMoneyInput, formatMoneyMinor, parseMoneyToMinor } from '@/shared/lib/money';
+import { ConfirmDialog, ErrorAlert } from '@/shared/ui';
 
 function stageErrorMessage(error: unknown): string {
   return apiErrorMessage(error, 'Не удалось изменить этапы. Попробуйте ещё раз.', {

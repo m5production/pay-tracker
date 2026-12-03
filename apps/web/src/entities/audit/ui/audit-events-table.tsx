@@ -1,7 +1,7 @@
 import { Table, Text } from '@mantine/core';
 import type { AuditEvent } from '@pay-tracker/contracts';
 
-import { formatLocalTimestamp } from '../../../shared/lib/dates';
+import { formatLocalTimestamp } from '@/shared/lib/dates';
 import { auditEventLabel, auditObjectLabels, formatAuditDiff } from '../model/labels';
 
 export function AuditEventsTable({

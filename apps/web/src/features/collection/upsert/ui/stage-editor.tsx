@@ -3,15 +3,10 @@ import { previewCollectionStages, type StageInput } from '@pay-tracker/contracts
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
-
-import { runWithSessionRecovery } from '../../../../entities/session';
-import { unwrapApiResult } from '../../../../shared/api';
-import {
-  formatCalendarDate,
-  generateStageEndDates,
-  shiftCalendarDate,
-} from '../../../../shared/lib/dates';
-import { formatMoneyInput } from '../../../../shared/lib/money';
+import { runWithSessionRecovery } from '@/entities/session';
+import { unwrapApiResult } from '@/shared/api';
+import { formatCalendarDate, generateStageEndDates, shiftCalendarDate } from '@/shared/lib/dates';
+import { formatMoneyInput } from '@/shared/lib/money';
 import { type CollectionFormValues, newStageKey } from '../model/form';
 
 type StageEditorProps = {

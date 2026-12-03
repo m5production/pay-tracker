@@ -1,14 +1,8 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-
-import { sessionQueryKeys, storeSession } from '../../../../entities/session';
-import {
-  createTestQueryClient,
-  renderWithProviders,
-  requestAt,
-  testSession,
-} from '../../../../shared/test';
+import { sessionQueryKeys, storeSession } from '@/entities/session';
+import { createTestQueryClient, renderWithProviders, requestAt, testSession } from '@/shared/test';
 import { LogoutButton } from './logout-button';
 
 describe('LogoutButton', () => {

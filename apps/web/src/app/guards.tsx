@@ -1,9 +1,8 @@
 import { Button, Center, Container, Loader, Stack, Text, Title } from '@mantine/core';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
-
-import { useCurrentSession } from '../entities/session';
-import { isApiProblemError } from '../shared/api';
-import { ErrorAlert } from '../shared/ui';
+import { useCurrentSession } from '@/entities/session';
+import { isApiProblemError } from '@/shared/api';
+import { ErrorAlert } from '@/shared/ui';
 
 export function FullPageLoader({ label }: { label: string }) {
   return (

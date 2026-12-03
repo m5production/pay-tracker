@@ -3,8 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-
-import { createTestQueryClient, jsonResponse, problemResponse, testSession } from '../shared/test';
+import { createTestQueryClient, jsonResponse, problemResponse, testSession } from '@/shared/test';
 import { PublicOnly, RequireAuth } from './guards';
 
 function renderRouter(initialEntry: string, mode: 'private' | 'public') {

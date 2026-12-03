@@ -21,8 +21,15 @@ app → pages → widgets → features → entities → shared
 - Keep code needed by only one page inside `pages/<page>` initially; do not move it to `widgets/features` prematurely.
 - A feature is a complete user action: trigger, modal/form, mutation, validation, errors, and query invalidation.
 - Do not create a slice for a single small file without a real need.
-- Export a slice's public API through `index.ts`; do not import another slice's deep internals.
 - The FSD structure is checked by Steiger; code style and formatting are checked by Biome.
+
+### Import paths and slice boundaries
+
+- Relative imports (`./`, `../`) are allowed only inside the same slice. Treat the slice-less `app` layer as one composition-root module. In `shared`, which is organized by technical modules rather than business slices, relative imports are allowed only inside the same module (for example `shared/api`, `shared/ui`, or `shared/lib/dates`).
+- Everything used outside a slice/module must be explicitly re-exported through its root `index.ts`; do not import deep internals from outside the slice/module.
+- Imports crossing a slice/module or layer boundary must use aliases instead of parent-relative chains: use `@/entities/session` rather than `../../../entities/session`.
+- Standard layer aliases mirror directories under `src`: `@/app`, `@/pages`, `@/widgets`, `@/features`, `@/entities`, `@/shared`. Keep them consistent across TypeScript, Vite, and test configuration.
+- An alias does not make a deep import public: import the public API root (`@/entities/session`, `@/shared/lib/dates`), not internal files such as `@/entities/session/model/current-session`.
 
 ## API and types
 

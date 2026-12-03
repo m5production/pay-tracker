@@ -17,16 +17,15 @@ import { type CollectionDetails, createCollection, updateCollection } from '@pay
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
-
 import {
   invalidateCollectionData,
   paymentMethodLabels,
   storeCollection,
-} from '../../../../entities/collection';
-import { runWithSessionRecovery } from '../../../../entities/session';
-import { apiErrorMessage, unwrapApiResult } from '../../../../shared/api';
-import { formatAcceptanceWindowHint } from '../../../../shared/lib/dates';
-import { ErrorAlert } from '../../../../shared/ui';
+} from '@/entities/collection';
+import { runWithSessionRecovery } from '@/entities/session';
+import { apiErrorMessage, unwrapApiResult } from '@/shared/api';
+import { formatAcceptanceWindowHint } from '@/shared/lib/dates';
+import { ErrorAlert } from '@/shared/ui';
 import {
   type CollectionFormValues,
   collectionStarted,

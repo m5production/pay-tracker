@@ -1,8 +1,7 @@
 import { Anchor, Box, Container, Group, Text } from '@mantine/core';
 import { Link, Outlet } from 'react-router-dom';
-
-import { useCurrentSession } from '../entities/session';
-import { LogoutButton } from '../features/auth/logout';
+import { useCurrentSession } from '@/entities/session';
+import { LogoutButton } from '@/features/auth/logout';
 
 export function ProtectedShell() {
   const sessionQuery = useCurrentSession();

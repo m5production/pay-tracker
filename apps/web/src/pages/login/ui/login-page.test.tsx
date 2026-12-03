@@ -1,15 +1,14 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-
-import { sessionQueryKeys } from '../../../entities/session';
+import { sessionQueryKeys } from '@/entities/session';
 import {
   jsonResponse,
   problemResponse,
   renderWithProviders,
   requestAt,
   testSession,
-} from '../../../shared/test';
+} from '@/shared/test';
 import { LoginPage } from './login-page';
 
 async function submitLogin(email: string, password: string) {

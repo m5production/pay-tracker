@@ -1,7 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-
 import {
   jsonResponse,
   mockApiRoutes,
@@ -10,7 +9,7 @@ import {
   renderWithProviders,
   requestsTo,
   testUser,
-} from '../../../shared/test';
+} from '@/shared/test';
 import { AdminUsersPage } from './admin-users-page';
 
 describe('AdminUsersPage', () => {

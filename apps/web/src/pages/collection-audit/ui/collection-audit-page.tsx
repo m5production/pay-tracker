@@ -6,12 +6,11 @@ import {
 } from '@pay-tracker/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useParams, useSearchParams } from 'react-router-dom';
-
-import { AuditEventsTable } from '../../../entities/audit';
-import { useCurrentSession } from '../../../entities/session';
-import { apiErrorMessage, isApiProblemError, unwrapApiResult } from '../../../shared/api';
-import { DEFAULT_PAGE_SIZE, readPageParam, withParam } from '../../../shared/lib/search-params';
-import { AppPagination, ErrorAlert } from '../../../shared/ui';
+import { AuditEventsTable } from '@/entities/audit';
+import { useCurrentSession } from '@/entities/session';
+import { apiErrorMessage, isApiProblemError, unwrapApiResult } from '@/shared/api';
+import { DEFAULT_PAGE_SIZE, readPageParam, withParam } from '@/shared/lib/search-params';
+import { AppPagination, ErrorAlert } from '@/shared/ui';
 
 export function CollectionAuditPage() {
   const { collectionId = '' } = useParams();

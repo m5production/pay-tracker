@@ -1,7 +1,6 @@
 import type { SessionResponse } from '@pay-tracker/contracts';
 import type { QueryClient } from '@tanstack/react-query';
-
-import { clearCsrfToken, isApiProblemError, setCsrfToken } from '../../../shared/api';
+import { clearCsrfToken, isApiProblemError, setCsrfToken } from '@/shared/api';
 import { fetchCurrentSession, sessionQueryKeys } from './current-session';
 
 const sessionRefreshPromises = new WeakMap<QueryClient, Promise<SessionResponse>>();

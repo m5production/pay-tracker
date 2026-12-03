@@ -7,11 +7,10 @@ import {
 } from '@pay-tracker/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-
-import { invalidateCollectionData, storeCollection } from '../../../entities/collection';
-import { runWithSessionRecovery, useCurrentSession } from '../../../entities/session';
-import { apiErrorMessage, unwrapApiResult } from '../../../shared/api';
-import { ConfirmDialog, ErrorAlert } from '../../../shared/ui';
+import { invalidateCollectionData, storeCollection } from '@/entities/collection';
+import { runWithSessionRecovery, useCurrentSession } from '@/entities/session';
+import { apiErrorMessage, unwrapApiResult } from '@/shared/api';
+import { ConfirmDialog, ErrorAlert } from '@/shared/ui';
 
 type LifecycleAction = 'publish' | 'complete' | 'cancel';
 

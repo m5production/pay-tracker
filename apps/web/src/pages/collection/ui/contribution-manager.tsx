@@ -34,12 +34,12 @@ import {
 } from '@pay-tracker/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { invalidateCollectionData } from '../../../entities/collection';
-import { runWithSessionRecovery, useCurrentSession } from '../../../entities/session';
-import { apiErrorMessage, assertApiSuccess, unwrapApiResult } from '../../../shared/api';
-import { currentUtcCalendarDate, formatCalendarDate } from '../../../shared/lib/dates';
-import { formatMoneyMinor, parseMoneyToMinor } from '../../../shared/lib/money';
-import { ConfirmDialog } from '../../../shared/ui';
+import { invalidateCollectionData } from '@/entities/collection';
+import { runWithSessionRecovery, useCurrentSession } from '@/entities/session';
+import { apiErrorMessage, assertApiSuccess, unwrapApiResult } from '@/shared/api';
+import { currentUtcCalendarDate, formatCalendarDate } from '@/shared/lib/dates';
+import { formatMoneyMinor, parseMoneyToMinor } from '@/shared/lib/money';
+import { ConfirmDialog } from '@/shared/ui';
 
 const contributionStatusLabels: Record<ContributionStatus, string> = {
   pending: 'Заявлен',

@@ -1,11 +1,10 @@
 import { Anchor, Center, Loader, Stack, Text, Title } from '@mantine/core';
 import { Link, useParams } from 'react-router-dom';
-
-import { useCollection } from '../../../entities/collection';
-import { useCurrentSession } from '../../../entities/session';
-import { CollectionForm } from '../../../features/collection/upsert';
-import { apiErrorMessage } from '../../../shared/api';
-import { ErrorAlert } from '../../../shared/ui';
+import { useCollection } from '@/entities/collection';
+import { useCurrentSession } from '@/entities/session';
+import { CollectionForm } from '@/features/collection/upsert';
+import { apiErrorMessage } from '@/shared/api';
+import { ErrorAlert } from '@/shared/ui';
 
 export function CollectionEditPage() {
   const { collectionId = '' } = useParams();

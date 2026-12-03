@@ -1,7 +1,6 @@
 import { listUserDirectory } from '@pay-tracker/contracts';
 import { useQuery } from '@tanstack/react-query';
-
-import { unwrapApiResult } from '../../../shared/api';
+import { unwrapApiResult } from '@/shared/api';
 
 export const userDirectoryQueryKeys = {
   all: ['users', 'directory'] as const,

@@ -6,13 +6,9 @@ import type {
   StageInput,
 } from '@pay-tracker/contracts';
 
-import {
-  currentUtcCalendarDate,
-  parseCalendarDate,
-  shiftCalendarDate,
-} from '../../../../shared/lib/dates';
-import { formatMoneyInput, parseMoneyToMinor } from '../../../../shared/lib/money';
-import { z } from '../../../../shared/lib/validation';
+import { currentUtcCalendarDate, parseCalendarDate, shiftCalendarDate } from '@/shared/lib/dates';
+import { formatMoneyInput, parseMoneyToMinor } from '@/shared/lib/money';
+import { z } from '@/shared/lib/validation';
 
 export type StageFormValues = {
   key: string;

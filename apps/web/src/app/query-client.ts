@@ -1,6 +1,5 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
-
-import { isApiProblemError, logApiError } from '../shared/api';
+import { isApiProblemError, logApiError } from '@/shared/api';
 
 export function createAppQueryClient(): QueryClient {
   return new QueryClient({

@@ -14,7 +14,6 @@ import {
 } from '@mantine/core';
 import { type FormEvent, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-
 import {
   type AdminUsersListParams,
   UserRoleBadge,
@@ -24,17 +23,17 @@ import {
   userRoles,
   userStatuses,
   userStatusLabels,
-} from '../../../entities/user';
-import { apiErrorMessage } from '../../../shared/api';
-import { formatLocalTimestamp } from '../../../shared/lib/dates';
+} from '@/entities/user';
+import { apiErrorMessage } from '@/shared/api';
+import { formatLocalTimestamp } from '@/shared/lib/dates';
 import {
   DEFAULT_PAGE_SIZE,
   readEnumParam,
   readPageParam,
   readTextParam,
   withParam,
-} from '../../../shared/lib/search-params';
-import { AppPagination, ErrorAlert } from '../../../shared/ui';
+} from '@/shared/lib/search-params';
+import { AppPagination, ErrorAlert } from '@/shared/ui';
 
 const ALL = 'all';
 const statusOptions = [

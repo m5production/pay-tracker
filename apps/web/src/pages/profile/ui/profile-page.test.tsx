@@ -2,8 +2,7 @@ import { logout } from '@pay-tracker/contracts';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-
-import { sessionQueryKeys, storeSession } from '../../../entities/session';
+import { sessionQueryKeys, storeSession } from '@/entities/session';
 import {
   createTestQueryClient,
   jsonResponse,
@@ -11,7 +10,7 @@ import {
   renderWithProviders,
   requestAt,
   testSession,
-} from '../../../shared/test';
+} from '@/shared/test';
 import { ProfilePage } from './profile-page';
 
 function renderProfile() {

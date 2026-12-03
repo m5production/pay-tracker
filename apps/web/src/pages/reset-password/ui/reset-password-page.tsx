@@ -5,9 +5,9 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useSearchParams } from 'react-router-dom';
-import { apiErrorMessage, assertApiSuccess, unwrapApiResult } from '../../../shared/api';
-import { newPasswordSchema, z } from '../../../shared/lib/validation';
-import { AppPasswordInput, ErrorAlert } from '../../../shared/ui';
+import { apiErrorMessage, assertApiSuccess, unwrapApiResult } from '@/shared/api';
+import { newPasswordSchema, z } from '@/shared/lib/validation';
+import { AppPasswordInput, ErrorAlert } from '@/shared/ui';
 
 const requestSchema = z.object({
   email: z.email('Введите корректный email').max(320, 'Email слишком длинный'),

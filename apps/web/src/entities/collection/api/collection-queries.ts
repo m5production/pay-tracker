@@ -5,8 +5,7 @@ import {
   listCollections,
 } from '@pay-tracker/contracts';
 import { type QueryClient, useQuery } from '@tanstack/react-query';
-
-import { unwrapApiResult } from '../../../shared/api';
+import { unwrapApiResult } from '@/shared/api';
 
 export type CollectionsListParams = NonNullable<ListCollectionsData['query']>;
 

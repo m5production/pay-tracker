@@ -2,9 +2,8 @@ import { Button, Text } from '@mantine/core';
 import { logout } from '@pay-tracker/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-
-import { clearSessionState, runWithSessionRecovery } from '../../../../entities/session';
-import { assertApiSuccess, isApiProblemError } from '../../../../shared/api';
+import { clearSessionState, runWithSessionRecovery } from '@/entities/session';
+import { assertApiSuccess, isApiProblemError } from '@/shared/api';
 
 export function LogoutButton() {
   const queryClient = useQueryClient();

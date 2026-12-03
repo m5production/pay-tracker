@@ -1,9 +1,8 @@
 import { Anchor, Stack, Text, Title } from '@mantine/core';
 import { Link } from 'react-router-dom';
-
-import { useCurrentSession } from '../../../entities/session';
-import { CollectionForm } from '../../../features/collection/upsert';
-import { ErrorAlert } from '../../../shared/ui';
+import { useCurrentSession } from '@/entities/session';
+import { CollectionForm } from '@/features/collection/upsert';
+import { ErrorAlert } from '@/shared/ui';
 
 export function CollectionCreatePage() {
   const sessionQuery = useCurrentSession();

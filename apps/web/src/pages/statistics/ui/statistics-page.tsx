@@ -14,16 +14,11 @@ import {
 import { getMyStatistics } from '@pay-tracker/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-
-import { apiErrorMessage, unwrapApiResult } from '../../../shared/api';
-import {
-  currentUtcCalendarDate,
-  formatCalendarDate,
-  shiftCalendarDate,
-} from '../../../shared/lib/dates';
-import { formatMoneyMinor } from '../../../shared/lib/money';
-import { withParam } from '../../../shared/lib/search-params';
-import { ErrorAlert } from '../../../shared/ui';
+import { apiErrorMessage, unwrapApiResult } from '@/shared/api';
+import { currentUtcCalendarDate, formatCalendarDate, shiftCalendarDate } from '@/shared/lib/dates';
+import { formatMoneyMinor } from '@/shared/lib/money';
+import { withParam } from '@/shared/lib/search-params';
+import { ErrorAlert } from '@/shared/ui';
 
 const statusLabels: Record<string, string> = {
   pending: 'Заявлен',

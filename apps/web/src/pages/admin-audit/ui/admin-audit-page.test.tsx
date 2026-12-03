@@ -2,8 +2,7 @@ import type { AuditEvent } from '@pay-tracker/contracts';
 import { screen } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-
-import { storeSession } from '../../../entities/session';
+import { storeSession } from '@/entities/session';
 import {
   adminSession,
   createTestQueryClient,
@@ -12,7 +11,7 @@ import {
   problemResponse,
   renderWithProviders,
   testSession,
-} from '../../../shared/test';
+} from '@/shared/test';
 import { AdminAuditPage } from './admin-audit-page';
 
 function testAuditEvent(overrides: Partial<AuditEvent> = {}): AuditEvent {

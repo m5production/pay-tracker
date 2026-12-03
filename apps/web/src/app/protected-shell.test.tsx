@@ -1,13 +1,12 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-
-import { storeSession } from '../entities/session';
+import { storeSession } from '@/entities/session';
 import {
   adminSession,
   createTestQueryClient,
   renderWithProviders,
   testSession,
-} from '../shared/test';
+} from '@/shared/test';
 import { ProtectedShell } from './protected-shell';
 
 function renderShell(session: typeof testSession) {

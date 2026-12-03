@@ -3,8 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-
-import { storeSession } from '../../../entities/session';
+import { storeSession } from '@/entities/session';
 import {
   adminSession,
   createTestQueryClient,
@@ -16,7 +15,7 @@ import {
   testCollection,
   testSession,
   testUser,
-} from '../../../shared/test';
+} from '@/shared/test';
 import { CollectionPage } from './collection-page';
 
 const collectionPath = `/collections/${testCollection().id}`;

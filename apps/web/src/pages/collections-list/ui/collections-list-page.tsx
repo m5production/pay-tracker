@@ -12,7 +12,6 @@ import {
   Title,
 } from '@mantine/core';
 import { Link, useSearchParams } from 'react-router-dom';
-
 import {
   CollectionStatusBadge,
   type CollectionsListParams,
@@ -20,17 +19,17 @@ import {
   collectionStatusLabels,
   collectionTypeLabels,
   useCollections,
-} from '../../../entities/collection';
-import { useCurrentSession } from '../../../entities/session';
-import { apiErrorMessage } from '../../../shared/api';
-import { formatAcceptanceWindowHint, formatCalendarDate } from '../../../shared/lib/dates';
+} from '@/entities/collection';
+import { useCurrentSession } from '@/entities/session';
+import { apiErrorMessage } from '@/shared/api';
+import { formatAcceptanceWindowHint, formatCalendarDate } from '@/shared/lib/dates';
 import {
   DEFAULT_PAGE_SIZE,
   readEnumParam,
   readPageParam,
   withParam,
-} from '../../../shared/lib/search-params';
-import { AppPagination, ErrorAlert } from '../../../shared/ui';
+} from '@/shared/lib/search-params';
+import { AppPagination, ErrorAlert } from '@/shared/ui';
 
 const ALL = 'all';
 const statusOptions = [

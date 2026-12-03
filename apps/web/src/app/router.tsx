@@ -5,60 +5,60 @@ import { FullPageLoader, NotFoundPage, PublicOnly, RequireAuth } from './guards'
 import { ProtectedShell } from './protected-shell';
 
 const AdminAuditPage = lazy(() =>
-  import('../pages/admin-audit').then(({ AdminAuditPage }) => ({ default: AdminAuditPage })),
+  import('@/pages/admin-audit').then(({ AdminAuditPage }) => ({ default: AdminAuditPage })),
 );
 const AdminInvitationsPage = lazy(() =>
-  import('../pages/admin-invitations').then(({ AdminInvitationsPage }) => ({
+  import('@/pages/admin-invitations').then(({ AdminInvitationsPage }) => ({
     default: AdminInvitationsPage,
   })),
 );
 const AdminUserPage = lazy(() =>
-  import('../pages/admin-user').then(({ AdminUserPage }) => ({ default: AdminUserPage })),
+  import('@/pages/admin-user').then(({ AdminUserPage }) => ({ default: AdminUserPage })),
 );
 const AdminUsersPage = lazy(() =>
-  import('../pages/admin-users').then(({ AdminUsersPage }) => ({ default: AdminUsersPage })),
+  import('@/pages/admin-users').then(({ AdminUsersPage }) => ({ default: AdminUsersPage })),
 );
 const AcceptInvitationPage = lazy(() =>
-  import('../pages/accept-invitation').then(({ AcceptInvitationPage }) => ({
+  import('@/pages/accept-invitation').then(({ AcceptInvitationPage }) => ({
     default: AcceptInvitationPage,
   })),
 );
 const CollectionPage = lazy(() =>
-  import('../pages/collection').then(({ CollectionPage }) => ({ default: CollectionPage })),
+  import('@/pages/collection').then(({ CollectionPage }) => ({ default: CollectionPage })),
 );
 const CollectionAuditPage = lazy(() =>
-  import('../pages/collection-audit').then(({ CollectionAuditPage }) => ({
+  import('@/pages/collection-audit').then(({ CollectionAuditPage }) => ({
     default: CollectionAuditPage,
   })),
 );
 const CollectionCreatePage = lazy(() =>
-  import('../pages/collection-create').then(({ CollectionCreatePage }) => ({
+  import('@/pages/collection-create').then(({ CollectionCreatePage }) => ({
     default: CollectionCreatePage,
   })),
 );
 const CollectionEditPage = lazy(() =>
-  import('../pages/collection-edit').then(({ CollectionEditPage }) => ({
+  import('@/pages/collection-edit').then(({ CollectionEditPage }) => ({
     default: CollectionEditPage,
   })),
 );
 const CollectionsListPage = lazy(() =>
-  import('../pages/collections-list').then(({ CollectionsListPage }) => ({
+  import('@/pages/collections-list').then(({ CollectionsListPage }) => ({
     default: CollectionsListPage,
   })),
 );
 const LoginPage = lazy(() =>
-  import('../pages/login').then(({ LoginPage }) => ({ default: LoginPage })),
+  import('@/pages/login').then(({ LoginPage }) => ({ default: LoginPage })),
 );
 const ProfilePage = lazy(() =>
-  import('../pages/profile').then(({ ProfilePage }) => ({ default: ProfilePage })),
+  import('@/pages/profile').then(({ ProfilePage }) => ({ default: ProfilePage })),
 );
 const ResetPasswordPage = lazy(() =>
-  import('../pages/reset-password').then(({ ResetPasswordPage }) => ({
+  import('@/pages/reset-password').then(({ ResetPasswordPage }) => ({
     default: ResetPasswordPage,
   })),
 );
 const StatisticsPage = lazy(() =>
-  import('../pages/statistics').then(({ StatisticsPage }) => ({ default: StatisticsPage })),
+  import('@/pages/statistics').then(({ StatisticsPage }) => ({ default: StatisticsPage })),
 );
 
 function withPageLoader(children: ReactNode) {

@@ -1,8 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-
-import { storeSession } from '../../../entities/session';
+import { storeSession } from '@/entities/session';
 import {
   adminSession,
   createTestQueryClient,
@@ -14,7 +13,7 @@ import {
   requestsTo,
   testInvitation,
   testUser,
-} from '../../../shared/test';
+} from '@/shared/test';
 import { AdminInvitationsPage } from './admin-invitations-page';
 
 const invitationPath = `/admin/invitations/${testInvitation().id}`;

@@ -27,19 +27,18 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useSearchParams } from 'react-router-dom';
-
-import { runWithSessionRecovery } from '../../../entities/session';
-import { invalidateAdminUserLists } from '../../../entities/user';
-import { apiErrorMessage, isApiProblemError, unwrapApiResult } from '../../../shared/api';
-import { formatLocalTimestamp } from '../../../shared/lib/dates';
+import { runWithSessionRecovery } from '@/entities/session';
+import { invalidateAdminUserLists } from '@/entities/user';
+import { apiErrorMessage, isApiProblemError, unwrapApiResult } from '@/shared/api';
+import { formatLocalTimestamp } from '@/shared/lib/dates';
 import {
   DEFAULT_PAGE_SIZE,
   readEnumParam,
   readPageParam,
   withParam,
-} from '../../../shared/lib/search-params';
-import { z } from '../../../shared/lib/validation';
-import { AppPagination, ConfirmDialog, ErrorAlert } from '../../../shared/ui';
+} from '@/shared/lib/search-params';
+import { z } from '@/shared/lib/validation';
+import { AppPagination, ConfirmDialog, ErrorAlert } from '@/shared/ui';
 
 type InvitationsListParams = NonNullable<ListAdminInvitationsData['query']>;
 type InvitationAction = 'resend' | 'revoke';

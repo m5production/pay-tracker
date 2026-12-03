@@ -3,8 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-
-import { storeSession } from '../../../entities/session';
+import { storeSession } from '@/entities/session';
 import {
   createTestQueryClient,
   jsonResponse,
@@ -12,7 +11,7 @@ import {
   renderWithProviders,
   requestsTo,
   testSession,
-} from '../../../shared/test';
+} from '@/shared/test';
 import { StatisticsPage } from './statistics-page';
 
 function testStatistics(overrides: Partial<MyStatistics> = {}): MyStatistics {

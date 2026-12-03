@@ -1,12 +1,6 @@
 import { getCurrentSession, type SessionResponse } from '@pay-tracker/contracts';
 import { useQuery } from '@tanstack/react-query';
-
-import {
-  clearCsrfToken,
-  isApiProblemError,
-  setCsrfToken,
-  unwrapApiResult,
-} from '../../../shared/api';
+import { clearCsrfToken, isApiProblemError, setCsrfToken, unwrapApiResult } from '@/shared/api';
 
 export const sessionQueryKeys = {
   current: ['auth', 'session'] as const,

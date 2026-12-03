@@ -1,8 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-
-import { problemResponse, renderWithProviders, requestAt } from '../../../shared/test';
+import { problemResponse, renderWithProviders, requestAt } from '@/shared/test';
 import { ResetPasswordPage } from './reset-password-page';
 
 describe('ResetPasswordPage', () => {

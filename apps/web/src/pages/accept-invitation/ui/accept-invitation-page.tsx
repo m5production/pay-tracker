@@ -4,10 +4,10 @@ import { acceptInvitation } from '@pay-tracker/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { storeSession } from '../../../entities/session';
-import { apiErrorMessage, unwrapApiResult } from '../../../shared/api';
-import { newPasswordSchema, z } from '../../../shared/lib/validation';
-import { AppPasswordInput, ErrorAlert } from '../../../shared/ui';
+import { storeSession } from '@/entities/session';
+import { apiErrorMessage, unwrapApiResult } from '@/shared/api';
+import { newPasswordSchema, z } from '@/shared/lib/validation';
+import { AppPasswordInput, ErrorAlert } from '@/shared/ui';
 
 const acceptInvitationSchema = z
   .object({

@@ -1,8 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-
-import { storeSession } from '../../../entities/session';
+import { storeSession } from '@/entities/session';
 import {
   adminSession,
   createTestQueryClient,
@@ -13,7 +12,7 @@ import {
   requestsTo,
   testCollection,
   testSession,
-} from '../../../shared/test';
+} from '@/shared/test';
 import { CollectionsListPage } from './collections-list-page';
 
 function renderList(session = adminSession, initialEntry = '/') {

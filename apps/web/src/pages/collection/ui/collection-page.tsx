@@ -12,7 +12,6 @@ import {
   Title,
 } from '@mantine/core';
 import { Link, useParams } from 'react-router-dom';
-
 import {
   accessLabels,
   amountTypeLabels,
@@ -20,12 +19,12 @@ import {
   collectionTypeLabels,
   paymentMethodLabels,
   useCollection,
-} from '../../../entities/collection';
-import { useCurrentSession } from '../../../entities/session';
-import { apiErrorMessage } from '../../../shared/api';
-import { formatAcceptanceWindowHint, formatCalendarDate } from '../../../shared/lib/dates';
-import { formatMoneyMinor } from '../../../shared/lib/money';
-import { ErrorAlert } from '../../../shared/ui';
+} from '@/entities/collection';
+import { useCurrentSession } from '@/entities/session';
+import { apiErrorMessage } from '@/shared/api';
+import { formatAcceptanceWindowHint, formatCalendarDate } from '@/shared/lib/dates';
+import { formatMoneyMinor } from '@/shared/lib/money';
+import { ErrorAlert } from '@/shared/ui';
 import { ContributionManager } from './contribution-manager';
 import { LifecycleActions } from './lifecycle-actions';
 import { MemberManager } from './member-manager';
