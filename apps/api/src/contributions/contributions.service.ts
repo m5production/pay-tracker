@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { dateIsAfter, dateIsBefore, utcToday } from '../collections/stage-policy.js';
 import {
   conflict,
+  duplicateActiveContribution,
   forbidden,
   invalidStateTransition,
   notFound,
@@ -306,7 +307,7 @@ export class ContributionsService {
             status: { in: [ContributionStatus.pending, ContributionStatus.confirmed] },
           },
         });
-        if (duplicate) conflict('An active contribution already exists for this member and stage');
+        if (duplicate) duplicateActiveContribution();
 
         const participantClaim = !privileged;
         if (input.receiptUploadId) {
@@ -410,7 +411,7 @@ export class ContributionsService {
         );
         if (existing && existing.collectionId === collectionId)
           return { contribution: serialize(existing), replayed: true };
-        conflict('An active contribution already exists or the idempotency key was already used');
+        duplicateActiveContribution();
       }
       throw error;
     }

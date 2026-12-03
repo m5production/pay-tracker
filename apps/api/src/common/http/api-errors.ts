@@ -29,6 +29,12 @@ export function conflict(
   throw new ConflictException({ code: 'conflict', message });
 }
 
+export function duplicateActiveContribution(
+  message = 'An active contribution already exists for this member and stage',
+): never {
+  throw new ConflictException({ code: 'duplicate_active_contribution', message });
+}
+
 export function lastAdminRequired(message = 'The last active admin must be preserved'): never {
   throw new ConflictException({ code: 'last_admin_required', message });
 }
