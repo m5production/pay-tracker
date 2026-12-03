@@ -551,3 +551,84 @@ maybeTest('staged totals and former-member contribution cutoff are enforced', as
   const foreignAfterRemoval = await get(`/api/v1/contributions/${firstStageTwo.id}`, secondAuth);
   assert.equal(foreignAfterRemoval.statusCode, 404);
 });
+
+maybeTest('former staged member sees the same contributions in list and card (BR-MBR-07)', async () => {
+  const suffix = randomUUID();
+  const password = `pw-${suffix}`;
+  const moderator = await user(`vis-mod-${suffix}@example.test`, password, UserRole.moderator);
+  const former = await user(`vis-former-${suffix}@example.test`, password);
+  const other = await user(`vis-other-${suffix}@example.test`, password);
+  const modAuth = await login(moderator.email, password);
+  const formerAuth = await login(former.email, password);
+
+  const create = await mutate('POST', '/api/v1/collections', modAuth, {
+    title: 'Former staged visibility',
+    goal: 'Goal',
+    description: '',
+    startDate: day(0),
+    endDate: day(20),
+    type: 'staged',
+    amountType: 'fixed',
+    visibilityMembers: true,
+    visibilityAmounts: true,
+    visibilityComments: true,
+    memberUserIds: [former.id, other.id],
+    stages: [
+      { endDate: day(10), fixedAmountMinor: 100 },
+      { endDate: day(20), fixedAmountMinor: 200 },
+    ],
+  });
+  assert.equal(create.statusCode, 201, create.body);
+  const collectionId = create.json().id as string;
+  assert.equal(
+    (await mutate('POST', `/api/v1/collections/${collectionId}/publish`, modAuth)).statusCode,
+    200,
+  );
+
+  // The other member contributes; the contribution must stay visible to the
+  // former member in every endpoint.
+  const otherMember = await client.collectionMember.findFirstOrThrow({
+    where: { collectionId, userId: other.id },
+  });
+  const contribution = await client.contribution.create({
+    data: {
+      collectionId,
+      memberId: otherMember.id,
+      userId: other.id,
+      createdByUserId: other.id,
+      amountMinor: 100,
+      paymentMethod: 'bank_transfer',
+      paymentDate: new Date(`${day(0)}T00:00:00.000Z`),
+      status: 'confirmed',
+      idempotencyKey: randomUUID(),
+    },
+  });
+
+  // Remove the former member, then verify list/card/single-get consistency.
+  const formerMember = await client.collectionMember.findFirstOrThrow({
+    where: { collectionId, userId: former.id },
+  });
+  const remove = await mutate(
+    'DELETE',
+    `/api/v1/collections/${collectionId}/members/${formerMember.id}`,
+    modAuth,
+  );
+  assert.equal(remove.statusCode, 204, remove.body);
+
+  const card = await get(`/api/v1/collections/${collectionId}`, formerAuth);
+  assert.equal(card.statusCode, 200, card.body);
+  const cardContribution = (card.json().contributions as { id: string }[]).find(
+    (item) => item.id === contribution.id,
+  );
+  assert.ok(cardContribution, 'card must show the contribution');
+
+  const list = await get(`/api/v1/collections/${collectionId}/contributions`, formerAuth);
+  assert.equal(list.statusCode, 200, list.body);
+  const listContribution = (list.json().items as { id: string }[]).find(
+    (item) => item.id === contribution.id,
+  );
+  assert.ok(listContribution, 'list must show the same contribution as the card');
+
+  const single = await get(`/api/v1/contributions/${contribution.id}`, formerAuth);
+  assert.equal(single.statusCode, 200, single.body);
+});

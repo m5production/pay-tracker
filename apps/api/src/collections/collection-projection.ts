@@ -16,6 +16,7 @@ import {
   type User,
   UserRole,
 } from '../generated/prisma/client.js';
+import { contributionVisibility } from './contribution-visibility.js';
 
 export type MemberWithUser = CollectionMember & { user: User };
 export type ContributionWithRelations = Contribution & {
@@ -260,25 +261,27 @@ export function collectionDetailsProjection(user: User, collection: CollectionWi
     };
   }
 
-  const participating = Boolean(activeMember || formerStagedMember);
-  const canSeeMembers = privileged || (participating && collection.visibilityMembers);
-  const removalCutoff = formerStagedMember ? membership?.removedAt : null;
+  const visibility = contributionVisibility(user, membership ?? null, collection);
+  const participating = visibility.participating;
+  const canSeeMembers = privileged || visibility.canSeeOthers;
+  const removalCutoff = visibility.cutoff;
   const visibleContributions = collection.contributions.filter((contribution) => {
-    if (removalCutoff && contribution.createdAt > removalCutoff) return false;
-    if (privileged || contribution.userId === user.id) return true;
-    if (!canSeeMembers) return false;
     const contributionMember = collection.members.find(
       (member) => member.id === contribution.memberId,
     );
-    return contributionMember?.status === MemberStatus.active;
+    return visibility.canSeeContribution({
+      userId: contribution.userId,
+      createdAt: contribution.createdAt,
+      memberActive: contributionMember?.status === MemberStatus.active,
+    });
   });
 
   const contributions = visibleContributions.map((contribution) => {
     const own = contribution.userId === user.id;
     return serializeProjectedContribution(contribution, {
-      showAmount: privileged || own || (canSeeMembers && collection.visibilityAmounts),
-      showReceipt: privileged || own,
-      showNotes: privileged || own || (canSeeMembers && collection.visibilityComments),
+      showAmount: visibility.showAmount(own),
+      showReceipt: visibility.showReceipt(own),
+      showNotes: visibility.showNotes(own),
     });
   });
   const aggregateContributions = collection.contributions.filter(

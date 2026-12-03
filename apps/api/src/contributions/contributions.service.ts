@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { z } from 'zod';
+import { contributionVisibility } from '../collections/contribution-visibility.js';
 import { dateIsAfter, dateIsBefore, utcToday } from '../collections/stage-policy.js';
 import {
   conflict,
@@ -142,20 +143,18 @@ async function visibleContribution(
   const collection = await tx.collection.findUniqueOrThrow({
     where: { id: contribution.collectionId },
   });
-  const member = await tx.collectionMember.findFirst({
+  const membership = await tx.collectionMember.findFirst({
     where: { collectionId: collection.id, userId: user.id },
   });
-  if (member?.status === MemberStatus.removed && collection.type === CollectionType.regular)
-    return false;
-  if (
-    member?.status === MemberStatus.removed &&
-    collection.type === CollectionType.staged &&
-    member.removedAt &&
-    contribution.createdAt > member.removedAt
-  )
-    return false;
-  if (contribution.userId === user.id) return true;
-  return Boolean(collection.visibilityMembers && member?.status === MemberStatus.active);
+  const contributionMember = await tx.collectionMember.findUnique({
+    where: { id: contribution.memberId },
+  });
+  const visibility = contributionVisibility(user, membership, collection);
+  return visibility.canSeeContribution({
+    userId: contribution.userId,
+    createdAt: contribution.createdAt,
+    memberActive: contributionMember?.status === MemberStatus.active,
+  });
 }
 
 @Injectable()
@@ -188,18 +187,17 @@ export class ContributionsService {
       if (removedFromRegularCollection) {
         return { items: [], page: query.page, pageSize: query.pageSize, totalItems: 0 };
       }
-      const participantCanSeeOthers = Boolean(
-        !privileged && activeMembership && collection.visibilityMembers,
-      );
+      const visibility = contributionVisibility(user, membership ?? null, collection);
+      const othersFilter: Prisma.ContributionWhereInput = visibility.canSeeOthers
+        ? { OR: [{ userId: user.id }, { member: { status: MemberStatus.active } }] }
+        : { userId: user.id };
       const where: Prisma.ContributionWhereInput = {
         collectionId,
         ...(query.status ? { status: query.status } : {}),
         ...(query.stageId ? { stageId: query.stageId } : {}),
         ...(query.memberId ? { memberId: query.memberId } : {}),
-        ...(privileged || participantCanSeeOthers ? {} : { userId: user.id }),
-        ...(!privileged && formerStagedMembership && membership?.removedAt
-          ? { createdAt: { lte: membership.removedAt } }
-          : {}),
+        ...(privileged ? {} : othersFilter),
+        ...(!privileged && visibility.cutoff ? { createdAt: { lte: visibility.cutoff } } : {}),
       };
       const [totalItems, items] = await Promise.all([
         tx.contribution.count({ where }),
@@ -215,8 +213,8 @@ export class ContributionsService {
         items: items.map((item) => {
           const own = item.userId === user.id;
           return serialize(item, {
-            showAmount: privileged || own || collection.visibilityAmounts,
-            showReceipt: privileged || own,
+            showAmount: visibility.showAmount(own),
+            showReceipt: visibility.showReceipt(own),
           });
         }),
         page: query.page,
@@ -425,14 +423,15 @@ export class ContributionsService {
         where: { id: contribution.collectionId },
       });
       const own = contribution.userId === user.id;
-      const serialized = serialize(contribution, {
-        showAmount: user.role !== UserRole.user || own || collection.visibilityAmounts,
-        showReceipt: user.role !== UserRole.user || own,
+      const membership = await tx.collectionMember.findFirst({
+        where: { collectionId: collection.id, userId: user.id },
       });
-      const canSeeNotes =
-        user.role !== UserRole.user ||
-        contribution.userId === user.id ||
-        collection.visibilityComments;
+      const visibility = contributionVisibility(user, membership ?? null, collection);
+      const serialized = serialize(contribution, {
+        showAmount: visibility.showAmount(own),
+        showReceipt: visibility.showReceipt(own),
+      });
+      const canSeeNotes = visibility.showNotes(own);
       const result: Record<string, unknown> = { ...serialized };
       if (canSeeNotes) {
         const notes = await tx.note.findMany({
