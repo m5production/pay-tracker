@@ -271,7 +271,9 @@ export class ContributionsService {
           if (dateIsAfter(dayString(stage.startDate), today))
             conflict('Future stages cannot be paid');
           const startStage = member.startStageId
-            ? await tx.stage.findFirst({ where: { id: member.startStageId, collectionId } })
+            ? await tx.stage.findFirst({
+                where: { id: member.startStageId, collectionId, deletedAt: null },
+              })
             : null;
           if (startStage && stage.sequence < startStage.sequence)
             conflict('Stage precedes the member start stage');

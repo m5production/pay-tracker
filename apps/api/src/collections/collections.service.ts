@@ -348,6 +348,60 @@ async function rewriteStagePlan(
   return activeStages(tx, collectionId);
 }
 
+async function reassignOrphanedStartStages(params: {
+  tx: Tx;
+  recordAudit: (data: AuditEventWrite) => Promise<unknown>;
+  actor: User;
+  collectionId: string;
+  stagesBefore: readonly Stage[];
+  stagesAfter: readonly Stage[];
+  isStaged: boolean;
+}): Promise<void> {
+  const { tx, recordAudit, actor, collectionId, stagesBefore, stagesAfter, isStaged } = params;
+  const activeAfterIds = new Set(stagesAfter.map((stage) => stage.id));
+  const orphanedById = new Map(
+    stagesBefore.filter((stage) => !activeAfterIds.has(stage.id)).map((stage) => [stage.id, stage]),
+  );
+  const members = await tx.collectionMember.findMany({ where: { collectionId } });
+  const sortedAfter = [...stagesAfter].sort((left, right) => left.sequence - right.sequence);
+
+  for (const member of members) {
+    const orphaned = member.startStageId ? orphanedById.get(member.startStageId) : undefined;
+    const needsReassignment = isStaged
+      ? member.startStageId === null || !activeAfterIds.has(member.startStageId)
+      : member.startStageId !== null;
+    if (!needsReassignment) continue;
+
+    let replacementId: string | null;
+    if (!isStaged || sortedAfter.length === 0) {
+      replacementId = null;
+    } else {
+      const oldStartDate = orphaned ? dateString(orphaned.startDate) : null;
+      const covering = oldStartDate
+        ? (sortedAfter.find((stage) => dateString(stage.endDate) >= oldStartDate) ??
+          sortedAfter.at(-1))
+        : undefined;
+      replacementId = (covering ?? sortedAfter[0])?.id ?? null;
+    }
+
+    if (replacementId === member.startStageId) continue;
+    await tx.collectionMember.update({
+      where: { id: member.id },
+      data: { startStageId: replacementId },
+    });
+    await recordAudit({
+      actorType: AuditActorType.user,
+      actorUserId: actor.id,
+      eventType: 'collection.member_start_stage_changed',
+      objectType: AuditObjectType.member,
+      objectId: member.id,
+      collectionId,
+      before: { startStageId: member.startStageId },
+      after: { startStageId: replacementId },
+    });
+  }
+}
+
 function auditJsonStage(stage: Stage): Prisma.InputJsonValue {
   return JSON.parse(JSON.stringify(serializeStage(stage))) as Prisma.InputJsonValue;
 }
@@ -510,8 +564,21 @@ export class CollectionsService {
       }
 
       for (const userId of memberIds) {
-        await tx.collectionMember.create({
+        const member = await tx.collectionMember.create({
           data: { collectionId: collection.id, userId, startStageId: firstStageId },
+        });
+        await recordAudit({
+          actorType: AuditActorType.user,
+          actorUserId: actor.id,
+          eventType: 'collection.member_added',
+          objectType: AuditObjectType.member,
+          objectId: member.id,
+          collectionId: collection.id,
+          after: {
+            userId,
+            status: member.status,
+            startStageId: member.startStageId,
+          },
         });
       }
 
@@ -693,21 +760,14 @@ export class CollectionsService {
       }
 
       if (replacingAllStages || replacementRows) {
-        const activeStageIds = new Set(stagesAfter.map((stage) => stage.id));
-        const missingStageIds = stagesBefore
-          .filter((stage) => !activeStageIds.has(stage.id))
-          .map((stage) => stage.id);
-        const firstStageId =
-          desiredType === CollectionType.staged ? (stagesAfter[0]?.id ?? null) : null;
-        await tx.collectionMember.updateMany({
-          where: {
-            collectionId: id,
-            OR: [
-              ...(missingStageIds.length > 0 ? [{ startStageId: { in: missingStageIds } }] : []),
-              ...(desiredType === CollectionType.staged ? [{ startStageId: null }] : []),
-            ],
-          },
-          data: { startStageId: firstStageId },
+        await reassignOrphanedStartStages({
+          tx,
+          recordAudit,
+          actor,
+          collectionId: id,
+          stagesBefore,
+          stagesAfter,
+          isStaged: desiredType === CollectionType.staged,
         });
       }
 
@@ -971,6 +1031,15 @@ export class CollectionsService {
         }),
       );
       const afterStages = await rewriteStagePlan(tx, collectionId, stages, rows);
+      await reassignOrphanedStartStages({
+        tx,
+        recordAudit,
+        actor,
+        collectionId,
+        stagesBefore: stages,
+        stagesAfter: afterStages,
+        isStaged: true,
+      });
       await auditChangedExistingStages({
         recordAudit,
         actor,

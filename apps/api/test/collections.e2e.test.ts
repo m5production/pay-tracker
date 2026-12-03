@@ -594,3 +594,78 @@ maybeTest(
     assert.equal(lockedStage.statusCode, 409);
   },
 );
+
+maybeTest(
+  'deleting a future stage reassigns member start stages to the covering stage with audit',
+  async () => {
+    const suffix = randomUUID();
+    const password = `password-${suffix}`;
+    const admin = await createUser(
+      `reassign-admin-${suffix}@example.test`,
+      password,
+      UserRole.admin,
+    );
+    const auth = await login(admin.email, password);
+
+    const create = await mutate('POST', '/api/v1/collections', auth, {
+      title: 'Reassign staged',
+      goal: 'Goal',
+      description: '',
+      startDate: isoDay(1),
+      endDate: isoDay(20),
+      type: 'staged',
+      amountType: 'fixed',
+      memberUserIds: [admin.id],
+      stages: [
+        { endDate: isoDay(5), fixedAmountMinor: 100 },
+        { endDate: isoDay(10), fixedAmountMinor: 200 },
+        { endDate: isoDay(20), fixedAmountMinor: 300 },
+      ],
+    });
+    assert.equal(create.statusCode, 201, create.body);
+    const collectionId = create.json().id as string;
+    const stages = create.json().stages as { id: string; sequence: number }[];
+    const member = (create.json().members as { id: string; startStageId: string | null }[])[0];
+    assert.ok(member);
+
+    // Creating a collection writes one member_added audit event per initial member.
+    const addedEvents = await client.auditEvent.count({
+      where: { collectionId, eventType: 'collection.member_added' },
+    });
+    assert.equal(addedEvents, 1);
+
+    const secondStageId = stages[1]?.id;
+    assert.ok(secondStageId);
+    const moveStart = await mutate(
+      'PATCH',
+      `/api/v1/collections/${collectionId}/members/${member.id}`,
+      auth,
+      { startStageId: secondStageId },
+    );
+    assert.equal(moveStart.statusCode, 200, moveStart.body);
+
+    const thirdStageId = stages[2]?.id;
+    const deleteStage = await mutate(
+      'DELETE',
+      `/api/v1/collections/${collectionId}/stages/${secondStageId}`,
+      auth,
+    );
+    assert.equal(deleteStage.statusCode, 204, deleteStage.body);
+
+    const reloaded = await client.collectionMember.findUniqueOrThrow({
+      where: { id: member.id },
+    });
+    assert.equal(reloaded.startStageId, thirdStageId);
+
+    const reassignment = await client.auditEvent.findFirstOrThrow({
+      where: {
+        collectionId,
+        objectId: member.id,
+        eventType: 'collection.member_start_stage_changed',
+      },
+      orderBy: { occurredAt: 'desc' },
+    });
+    assert.deepEqual(reassignment.before, { startStageId: secondStageId });
+    assert.deepEqual(reassignment.after, { startStageId: thirdStageId });
+  },
+);

@@ -77,7 +77,10 @@ function unpaidForMembership(
         ];
   }
 
-  const firstSequence = membership.startStage?.sequence ?? 1;
+  const firstSequence =
+    membership.startStage && membership.startStage.deletedAt === null
+      ? membership.startStage.sequence
+      : 1;
   return membership.collection.stages
     .filter((stage) => stage.sequence >= firstSequence)
     .filter((stage) => !confirmed.some((contribution) => contribution.stageId === stage.id))
